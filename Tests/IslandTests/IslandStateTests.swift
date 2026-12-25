@@ -14,9 +14,10 @@ struct IslandStateTests {
     }
 
     @Test func noNotchHides() { #expect(state { $0.hasNotch = false; $0.hovering = true } == .hidden) }
-    @Test func fullScreenHidesUnlessHovering() {
+    @Test func fullScreenAlwaysHides() {
         #expect(state { $0.isFullScreen = true } == .hidden)
-        #expect(state { $0.isFullScreen = true; $0.hovering = true } == .open)
+        #expect(state { $0.isFullScreen = true; $0.hovering = true } == .hidden)
+        #expect(state { $0.isFullScreen = true; $0.peekUntil = now + 1 } == .hidden)
     }
     @Test func hoverOpens() {
         #expect(state { $0.hovering = true } == .open)

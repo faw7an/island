@@ -36,7 +36,7 @@ It is for one person on one Mac: a MacBook with a notch, macOS 27.2.1. There is 
 | Closed | Playing, or recently paused | Small cover on the left, four `\|\|\|\|` bars on the right (**Owner**) |
 | Banner | About 2.5 s after the song changes | Title and artist beside the notch (**Call**) |
 | Open | Pointer over the island | The player |
-| Hidden | No notch, or a full-screen app without the pointer on it | Nothing |
+| Hidden | No notch, or a full-screen app, even with the pointer on the notch (**Owner**) | Nothing |
 
 **Player:** cover on the left; title, then smaller artist, then controls underneath (**Owner**: controls below the name, narrower, clear text hierarchy). Progress bar and times along the bottom, and a gear for settings.
 
@@ -51,6 +51,12 @@ It is for one person on one Mac: a MacBook with a notch, macOS 27.2.1. There is 
 1. The cover the player sends.
 2. Otherwise Apple's public music search (**Owner** approved, on by default). It sends the title and artist only.
 3. Otherwise a cover drawn from the title and artist, always the same for the same song.
+
+The owner wants covers to arrive without being noticed: saved ones at once, new ones in about a second.
+
+### Installing
+
+Homebrew starts the island by itself after installing and upgrading (**Owner**).
 
 ### Bars
 

@@ -14,11 +14,7 @@ Needs macOS 26 or later, Apple Silicon and a MacBook with a notch.
 brew install --cask faw7an/tap/island
 ```
 
-Homebrew does not start it, so **open it after installing**:
-
-```sh
-open /Applications/Island.app
-```
+It starts by itself after installing and upgrading. If you do not see it, run `open /Applications/Island.app`.
 
 It has no Dock icon or window. Play a song and look at the notch. Right-click the island for Quit and Settings, where you can turn on **Open at login**.
 
@@ -76,7 +72,7 @@ More: [what it should do](docs/PRD.md), [how it works](docs/ARCHITECTURE.md), [c
 - **Reading the current song is unofficial.** macOS only shares it with Apple's own programs, so `Resources/nowplaying.js` runs inside `osascript`. A macOS update could break it; everything that depends on it is in `MusicSource.swift` and that script.
 - **Some players offer less.** Websites may not send a cover or allow seeking. When a cover is missing, the song title and artist are sent to Apple's music search to find it; Settings can turn that off. If there is no close match, one is drawn instead. Found covers are kept in `~/Library/Caches/dev.faw7an.island`. Also, unavailable buttons are dimmed.
 - **Glass uses three private AppKit methods** (`IslandPanel.swift`) so it looks alive in a window without focus. If macOS drops them, the glass turns milky.
-- It only shows on a screen with a notch.
+- It only shows on a screen with a notch, and it hides while an app is in full screen, such as a movie.
 
 ## License
 

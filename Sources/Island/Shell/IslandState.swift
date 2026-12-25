@@ -21,9 +21,10 @@ struct IslandState: Sendable {
 
     func presentation(at date: Date) -> Presentation {
         if !hasNotch { return .hidden }
-        if hovering { return .open }
+        // Someone changing the look wants to see it, even over a full-screen app.
         if let previewUntil, date < previewUntil { return .open }
         if isFullScreen { return .hidden }
+        if hovering { return .open }
         if !hasSong { return .notch }
         if let peekUntil, date < peekUntil { return .peek }
         if isPlaying { return .closed }

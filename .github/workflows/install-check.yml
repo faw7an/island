@@ -23,11 +23,12 @@ jobs:
             echo 'Island.app is still quarantined.' >&2
             exit 1
           fi
-      - name: Check that it starts and stays running
+      - name: Check that the install started it, with the user's own home folder
         run: |
-          open /Applications/Island.app
           sleep 5
-          pgrep -f '^/Applications/Island.app/Contents/MacOS/Island'
+          pid="$(pgrep -f '^/Applications/Island.app/Contents/MacOS/Island')"
+          ps eww -o command= -p "$pid" | tr ' ' '\n' | grep -E '^(HOME|TMPDIR|CFFIXED)' || true
+          ! ps eww -o command= -p "$pid" | tr ' ' '\n' | grep '^HOME=' | grep -vFx "HOME=$HOME"
       - name: Uninstall
         run: |
           brew uninstall --cask --zap island

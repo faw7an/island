@@ -51,18 +51,27 @@ actor CoverFinder {
 
     private let folder: URL
     private let fetch: Fetch
+    private let warmUp: @Sendable () -> Void
 
     init(folder: URL = .cachesDirectory.appending(path: "dev.faw7an.island/covers"),
-         fetch: @escaping Fetch = CoverFinder.download) {
+         fetch: @escaping Fetch = CoverFinder.download, warmUp: @escaping @Sendable () -> Void = {}) {
         self.folder = folder
+        self.warmUp = warmUp
         self.fetch = fetch
     }
 
-    func cover(for query: CoverQuery) async -> Data? {
+    /// The real thing, which also connects to the picture server while the search runs.
+    static func online() -> CoverFinder { CoverFinder(warmUp: connectToPictures) }
+
+    /// A saved cover comes back at once. `delay` holds back only the search, so skipping through
+    /// songs does not look up every one on the way.
+    func cover(for query: CoverQuery, after delay: Double = 0) async -> Data? {
         let file = folder.appending(path: String(CoverRecipe.hash(query.key), radix: 16))
         // An empty file remembers that there was no match.
         if let saved = try? Data(contentsOf: file) { return saved.isEmpty ? nil : saved }
         do {
+            try await Task.sleep(for: .seconds(delay))
+            warmUp()
             let found = try await search(query)
             try Task.checkCancellation()
             try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -83,7 +92,7 @@ actor CoverFinder {
         ]
         let answer = try JSONDecoder().decode(Answer.self, from: try await fetch(address.url!))
         guard let match = answer.results.first(where: { query.matches(title: $0.trackName ?? "", artist: $0.artistName ?? "") }),
-              let picture = match.artworkUrl100.flatMap({ URL(string: $0.replacing("100x100bb", with: "600x600bb")) }),
+              let picture = match.artworkUrl100.flatMap({ URL(string: $0.replacing("100x100bb", with: "300x300bb")) }),
               picture.scheme == "https", picture.host()?.hasSuffix(".mzstatic.com") == true else { return nil }
         return try await fetch(picture)
     }
@@ -99,6 +108,13 @@ actor CoverFinder {
         settings.httpShouldSetCookies = false
         return URLSession(configuration: settings)
     }()
+
+    /// Sends nothing about the song. Opening the connection early saves about 0.3 s.
+    private static func connectToPictures() {
+        var request = URLRequest(url: URL(string: "https://is1-ssl.mzstatic.com/")!)
+        request.httpMethod = "HEAD"
+        session.dataTask(with: request).resume()
+    }
 
     private static func download(_ url: URL) async throws -> Data {
         let (data, response) = try await session.data(from: url)

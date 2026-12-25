@@ -12,7 +12,7 @@ Last updated: 2026-12-25. Read this first, then [`docs/PRD.md`](docs/PRD.md) and
 - Music player, settings window, Liquid Glass and the pop-out option are built.
 - The owner uses the Homebrew copy, `/Applications/Island.app`. They uninstalled it on 2026-12-25 to test a fresh install; their old settings are in `~/Documents/island-settings-backup.plist`. The old one in `~/Applications` went to the Trash on 2026-12-25.
 - The owner's own settings are Liquid Glass at almost full clarity, popped out. Do not reset them.
-- All 53 automated tests passed on the last run.
+- All 61 automated tests passed on the last run.
 - No code is half finished.
 
 | Document | Use |
@@ -27,6 +27,9 @@ Last updated: 2026-12-25. Read this first, then [`docs/PRD.md`](docs/PRD.md) and
 - Their opinion of the pop-out option, which was added last.
 - Whether Escape closes Settings. It passes an automated test but did nothing when sent by a screen-control tool.
 
+**Checked by the owner on 2026-12-25**
+- The island hides over a full-screen movie in Firefox. Other players and players with their own full screen are only covered by tests.
+
 **Never checked**
 - How Liquid Glass looks in the Homebrew build, which is made with an older Xcode than the installed copy.
 - Switching to headphones mid-song, sleep and wake, closing the lid, output devices with a microphone.
@@ -37,8 +40,11 @@ Last updated: 2026-12-25. Read this first, then [`docs/PRD.md`](docs/PRD.md) and
 - CPU use since Liquid Glass was added. Before it: about 3% for the app and 1.5% for the helper while playing, close to 0 when paused.
 - "Previous" was accepted by Firefox, but the song was not seen to change.
 
+**Suggested, not started**
+- Covers for movies. The owner asked for a suggestion only. Recommended: a drawn film-style cover with the title when the player sends no picture. Real posters would need a movie database such as TMDB (an API key, and sending what people watch), so off by default. Ask before building either.
+
 **Known small problems, not fixed**
-- The full-screen check can be wrong with an auto-hiding menu bar or Split View.
+- The full-screen check does not count Split View, and may take a maximised window for full screen when the menu bar auto-hides.
 - Closing the lid while hovering may leave the island thinking the pointer is still there.
 - If the song changes while the progress bar is being dragged, the seek lands in the new song.
 - Reduce Motion does not cover every animation.

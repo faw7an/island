@@ -29,7 +29,7 @@ final class IslandModel {
     @ObservationIgnored private let lookupDelay: Double
     @ObservationIgnored private var lookup: (track: String, task: Task<Void, Never>)?
 
-    init(music: MusicSource, sound: SystemAudioTap = SystemAudioTap(), covers: CoverFinder = CoverFinder(), lookupDelay: Double = 0.6,
+    init(music: MusicSource, sound: SystemAudioTap = SystemAudioTap(), covers: CoverFinder = .online(), lookupDelay: Double = 0.15,
          settings: IslandSettings = IslandSettings()) {
         self.settings = settings
         looksUpCovers = { settings.looksUpCovers }
@@ -71,6 +71,8 @@ final class IslandModel {
         state.hasNotch = geometry != nil
         refresh()
     }
+
+    var isFullScreen: Bool { state.isFullScreen }
 
     func setFullScreen(_ isFullScreen: Bool) {
         guard state.isFullScreen != isFullScreen else { return }
@@ -131,13 +133,11 @@ final class IslandModel {
         guard lookup == nil, song.artwork == nil, looksUpCovers(), let query = CoverQuery(song: song) else { return }
         let track = song.trackID
         lookup = (track, Task { [weak self, covers, lookupDelay] in
-            // Skipping through songs should not look up every one on the way.
-            try? await Task.sleep(for: .seconds(lookupDelay))
-            guard !Task.isCancelled, let data = await covers.cover(for: query), !Task.isCancelled, let self,
+            guard let data = await covers.cover(for: query, after: lookupDelay), !Task.isCancelled, let self,
                   var song = self.music.current, song.trackID == track, song.artwork == nil,
                   NSImage(data: data) != nil else { return }
             song.artwork = data
-            withAnimation(.easeInOut(duration: 0.5)) { self.updateLook(song) }
+            withAnimation(.easeInOut(duration: 0.25)) { self.updateLook(song) }
         })
     }
 

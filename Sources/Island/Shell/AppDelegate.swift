@@ -42,6 +42,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }) { monitors.append(monitor) }
 
         placePanel()
+        watchForFullScreen()
         model.music.start()
     }
 
@@ -80,27 +81,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
         // Window lists measure from the top of the primary screen.
         let screen = geometry.screenFrame.offsetBy(dx: 0, dy: 2 * (primary.frame.maxY - geometry.screenFrame.midY) - primary.frame.maxY)
-        var menuBarVisible = false, covered = false
-        for window in windows {
+        let listed = windows.compactMap { window -> FullScreen.Window? in
             guard let bounds = window[kCGWindowBounds as String] as? NSDictionary,
-                  let rect = CGRect(dictionaryRepresentation: bounds),
-                  let layer = window[kCGWindowLayer as String] as? Int else { continue }
-            if layer == Int(CGWindowLevelForKey(.mainMenuWindow)), rect.width >= screen.width, screen.intersects(rect) {
-                menuBarVisible = true
-            }
-            if layer == 0, rect.width >= screen.width, rect.height >= screen.height - geometry.notch.height - 8, screen.intersects(rect) {
-                covered = true
+                  let frame = CGRect(dictionaryRepresentation: bounds),
+                  let layer = window[kCGWindowLayer as String] as? Int else { return nil }
+            return FullScreen.Window(frame: frame, layer: layer)
+        }
+        model.setFullScreen(FullScreen.covers(screen, notchHeight: geometry.notch.height, windows: listed))
+    }
+
+    /// Some players fill the screen without telling anyone, so keep looking while something plays.
+    private func watchForFullScreen() {
+        let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, self.model.isFullScreen || self.model.music.current?.isPlaying == true else { return }
+                self.checkFullScreen()
             }
         }
-        model.setFullScreen(covered && !menuBarVisible)
+        timer.tolerance = 0.3
+        RunLoop.main.add(timer, forMode: .common)
     }
 
     private func pointerMoved() {
         guard let geometry = model.geometry else { return }
-        let inside = geometry.hoverZone(for: model.presentation).contains(NSEvent.mouseLocation)
+        var inside = geometry.hoverZone(for: model.presentation).contains(NSEvent.mouseLocation)
+        // Never open over a movie, nor take its clicks.
+        if inside, panel.ignoresMouseEvents { checkFullScreen() }
+        if model.isFullScreen { inside = false }
         // Keep hold of a drag that strays outside, such as a long scrub.
         let dragging = !panel.ignoresMouseEvents && NSEvent.pressedMouseButtons & 1 != 0
-        if !inside, dragging { return }
+        if !inside, dragging, !model.isFullScreen { return }
         // Opening while a window is being dragged past would be a surprise.
         if inside, panel.ignoresMouseEvents, NSEvent.pressedMouseButtons != 0 { return }
         panel.ignoresMouseEvents = !inside

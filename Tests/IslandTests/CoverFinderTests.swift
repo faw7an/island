@@ -40,7 +40,24 @@ struct CoverFinderTests {
         #expect(await finder.cover(for: query) == Data("image".utf8))
         #expect(await finder.cover(for: query) == Data("image".utf8))
         #expect(web.searches == 1)
-        #expect(web.calls.withLock { $0.last?.absoluteString } == "https://is1-ssl.mzstatic.com/a/600x600bb.jpg")
+        #expect(web.calls.withLock { $0.last?.absoluteString } == "https://is1-ssl.mzstatic.com/a/300x300bb.jpg")
+    }
+
+    @Test func savedCoverSkipsTheWait() async throws {
+        let web = Web(Self.hit("Song", "A")), finder = finder(web)
+        let query = CoverQuery(title: "Song", artist: "A")
+        #expect(await finder.cover(for: query) != nil)
+        let start = ContinuousClock.now
+        #expect(await finder.cover(for: query, after: 30) != nil)
+        #expect(ContinuousClock.now - start < .seconds(10))
+    }
+
+    @Test func skippedSongIsNeverSearched() async throws {
+        let web = Web(Self.hit("Song", "A")), finder = finder(web)
+        let lookup = Task { await finder.cover(for: CoverQuery(title: "Song", artist: "A"), after: 30) }
+        lookup.cancel()
+        #expect(await lookup.value == nil)
+        #expect(web.searches == 0)
     }
 
     @Test func missIsRememberedButFailureIsNot() async throws {

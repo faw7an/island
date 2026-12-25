@@ -28,6 +28,7 @@ IslandSettings (UserDefaults) -> IslandModel
 | `Sound/BandSplitter.swift` | Sound to four bar heights |
 | `Look/SongPalette.swift`, `Look/GeneratedCover.swift` | Song colour; drawn cover |
 | `Shell/IslandState.swift` | Pure rules for which state to show, and when it next changes |
+| `Shell/FullScreen.swift` | Pure rule for whether a full-screen app covers the notch screen. Checked on space and app changes, and every second while something plays |
 | `Shell/NotchGeometry.swift` | Pure sizes, positions and hover zone. `floats` = popped out |
 | `Shell/IslandSettings.swift` | Every saved setting except Open at login, which macOS keeps |
 | `Shell/IslandModel.swift` | Joins music, sound, pointer and settings |
@@ -74,6 +75,7 @@ The app icon is `Resources/AppIcon.png` (1024 px, standard Mac icon shape). `bun
 | `_hasActiveAppearance`, `_hasKeyAppearance`, `_hasMainAppearance` overridden in `IslandPanel` | macOS draws glass milky in windows without focus, and the island never has it. Private; if they stop working, glass only looks duller |
 | No outward corner curves on joined glass | Glass bends light into dark specks there |
 | Clear glass always keeps some shade | Without it, white text vanishes over a white page |
+| Full screen is told by the Dock's window and a second menu bar strip, not by a missing menu bar | On a Mac with a notch, macOS lists a menu bar window in full screen too, so the first check never hid the island. Recorded window lists are in `FullScreenTests.swift` |
 | Settings window catches Escape in `sendEvent` | The form swallows it before `cancelOperation` |
 
 ## Testing
@@ -90,6 +92,10 @@ swift test                # all automated tests
 - Wait for a result in tests, up to a limit. Fixed sleeps failed whenever the Mac was busy.
 - Run one Swift build at a time in this folder; two block each other.
 
+## Cover speed
+
+Saved covers show at once. A new one waits 0.15 s (so skipping does not search every song), then searches while already connecting to the picture server, and downloads 300 px, about twice what the player shows on a Retina screen.
+
 ## Releases
 
 ```
@@ -98,7 +104,7 @@ push to main -> test and build -> GitHub release v0.1.<run> -> cask in faw7an/ho
 ```
 
 - `VERSION` holds major.minor; the workflow run number is the last part. `bundle.sh` writes both into the app through `ISLAND_VERSION` and `ISLAND_BUILD`.
-- **Not notarized.** There is no paid Apple Developer account, so releases are ad-hoc signed and the cask's postflight step removes `com.apple.quarantine` from `Island.app`. This bypasses Gatekeeper on purpose.
+- **Not notarized.** There is no paid Apple Developer account, so releases are ad-hoc signed and the cask's postflight step removes `com.apple.quarantine` from `Island.app`. This bypasses Gatekeeper on purpose. It then opens the app; that step may fail without failing the install.
 - **Never release a locally built app.** `bundle.sh` signs with an Apple Development certificate if it finds one, which would put the owner's identity in the app.
 - An ad-hoc signature changes with every build, so macOS may ask for audio permission again after an update.
 - The runner has an older Xcode than the owner's Mac, so glass may look different in release builds.

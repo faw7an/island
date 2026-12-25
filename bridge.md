@@ -1,0 +1,86 @@
+# Handoff: Island
+
+Last updated: 2026-12-25. Read this first, then [`docs/PRD.md`](docs/PRD.md) and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+
+## 1. Target agent and task
+
+- **For:** the next Claude Code, Codex or OpenCode session
+- **Task:** none assigned. The app works and is installed. Ask the owner what they want next; section 3 lists what is still open.
+
+## 2. Where things stand
+
+- Music player, settings window, Liquid Glass and the pop-out option are built.
+- The installed copy is `~/Applications/Island.app`, built from the current source. It is the one the owner uses.
+- The owner's own settings are Liquid Glass at almost full clarity, popped out. Do not reset them.
+- All 53 automated tests passed on the last run.
+- No code is half finished.
+
+| Document | Use |
+|---|---|
+| `docs/PRD.md` | What it does, what the owner decided, what is out of scope |
+| `docs/ARCHITECTURE.md` | Files, helper protocol, decisions and past mistakes, testing |
+| `docs/plans/island-music.md`, `docs/superpowers/specs/2026-12-24-island-music-design.md` | History of version 1. Out of date where they disagree with the two above |
+
+## 3. Still open
+
+**Waiting for the owner**
+- Their opinion of the pop-out option, which was added last.
+- Whether Escape closes Settings. It passes an automated test but did nothing when sent by a screen-control tool.
+
+**Never checked**
+- Switching to headphones mid-song, sleep and wake, closing the lid, output devices with a microphone.
+- The song-change banner and hiding of paused songs, on screen with real music.
+- Open at login, since it changes the Mac's startup.
+- How the hover delay and trackpad tap feel.
+- Reduce Transparency and Reduce Motion, on screen.
+- CPU use since Liquid Glass was added. Before it: about 3% for the app and 1.5% for the helper while playing, close to 0 when paused.
+- "Previous" was accepted by Firefox, but the song was not seen to change.
+
+**Known small problems, not fixed**
+- The full-screen check can be wrong with an auto-hiding menu bar or Split View.
+- Closing the lid while hovering may leave the island thinking the pointer is still there.
+- If the song changes while the progress bar is being dragged, the seek lands in the new song.
+- Reduce Motion does not cover every animation.
+- A muted browser tab makes the bars use the made-up rhythm.
+- An unusual line-break character (U+2028) in a title can break that update.
+- If the helper can never restart, the last song stays on screen.
+
+**Limits from outside**
+- Firefox sent no cover and allowed no seeking on the pages tried.
+
+## 4. Files to change
+
+None for now. For a new feature, write `docs/plans/<feature>.md` and update this section. The file map is in `docs/ARCHITECTURE.md`.
+
+## 5. Constraints
+
+- **Ask first** before pausing or skipping the owner's music, quitting Atoll, adding a dependency, or taking over the screen.
+- **No GPL code** from Atoll or Boring Notch. `mediaremote-adapter` only with the owner's OK.
+- **Network:** only the cover lookup in `CoverFinder.swift`. No logged song titles, no saved audio.
+- The island must never take keyboard focus or block clicks outside its shape. The Settings window may take focus.
+- Judge glass on the real notch, never from a rendered image.
+- Do not edit `../vitals`. It is a reference only.
+- The Mac has 8 GB of memory and little free disk space; a build failed on 2026-12-25 because the disk was full. Check with `df -h /System/Volumes/Data` if a build fails oddly.
+
+## 6. Verification
+
+```sh
+swift test
+./scripts/bundle.sh
+./scripts/sample.sh start   # look at it with a made-up song, then:
+./scripts/sample.sh stop
+```
+
+There must be no failures or build warnings. To install, quit the running island, then:
+
+```sh
+ditto build/Island.app ~/Applications/Island.app && open ~/Applications/Island.app
+```
+
+Quitting: right-click the island > Quit Island. Say plainly what was checked on screen and what was not.
+
+## 7. Git and remote state
+
+- **Not a git repository.** No branch, remote or commits, so there is no history to go back to.
+- Do not run `git init`, commit or push unless the owner asks. When they do, no `Co-Authored-By` or "Generated with" lines.
+- `.gitignore` is ready. It leaves out `.build/`, `build/`, `.superpowers/` and `.claude/settings.local.json`.

@@ -1,0 +1,115 @@
+name: Test, release and publish to Homebrew
+
+# `dev` pushes only build and test. Fast-forward `dev` into `main` to cut a release.
+on:
+  push:
+    branches: [main, dev]
+    # Docs-only pushes do not produce a release.
+    paths-ignore: ['**.md', 'docs/**', 'LICENSE', '.gitignore']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: island-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Test and build
+    runs-on: macos-26
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          sw_vers
+          swift --version
+
+      - name: Run tests
+        run: swift test
+
+      - name: Work out the version
+        id: version
+        run: |
+          # VERSION holds MAJOR.MINOR; the run number makes every build unique: 0.1.<run>.
+          version="$(tr -d '[:space:]' < VERSION).${GITHUB_RUN_NUMBER}"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      # There is no paid Apple Developer ID, so the app is ad-hoc signed and NOT notarized.
+      # The Homebrew cask bypasses Gatekeeper for it; the README explains this to users.
+      - name: Build, sign (ad hoc) and verify the app
+        env:
+          ISLAND_VERSION: ${{ steps.version.outputs.version }}
+          ISLAND_BUILD: ${{ github.run_number }}
+        run: |
+          ./scripts/bundle.sh
+          app=build/Island.app
+          codesign --verify --deep --strict "$app"
+          codesign -dv "$app" 2>&1 | grep -F 'Signature=adhoc'
+          test -f "$app/Contents/Resources/nowplaying.js"
+          plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist" | grep -Fx "$ISLAND_VERSION"
+          lipo -archs "$app/Contents/MacOS/Island" | grep -Fx arm64
+          ditto -c -k --sequesterRsrc --keepParent "$app" "$RUNNER_TEMP/Island-macos-arm64.zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Island-macos-arm64
+          path: ${{ runner.temp }}/Island-macos-arm64.zip
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    name: Publish GitHub release
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Island-macos-arm64
+          path: dist
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          (cd dist && sha256sum Island-macos-arm64.zip > checksums.txt)
+          cat > notes.md <<NOTES
+          **Install with Homebrew:** see [Install](https://github.com/${GH_REPO}#install).
+
+          **Not notarized by Apple.** This build is only ad-hoc signed. The Homebrew cask bypasses
+          Gatekeeper for Island.app by removing its quarantine flag. If you download the zip yourself,
+          macOS blocks the first launch. [What that means](https://github.com/${GH_REPO}#this-install-bypasses-gatekeeper).
+
+          Requires macOS 26 or later on Apple Silicon, and a notch. Built from ${GITHUB_SHA}.
+          NOTES
+          gh release create "v${VERSION}" dist/* \
+            --target "$GITHUB_SHA" --title "Island ${VERSION}" \
+            --notes-file notes.md --generate-notes
+
+  # Skips itself, and still shows green, while HOMEBREW_TAP_GITHUB_TOKEN is not set.
+  homebrew:
+    name: Update the Homebrew cask
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [build, release]
+    permissions:
+      actions: read
+      contents: read
+    uses: faw7an/homebrew-tap/.github/workflows/update-cask.yml@main
+    with:
+      tap_repository: faw7an/homebrew-tap
+      cask: island
+      version: ${{ needs.build.outputs.version }}
+      source_repository: ${{ github.repository }}
+      artifact_pattern: Island-macos-*
+      asset_map: '{"on_arm":"Island-macos-arm64.zip"}'
+    secrets:
+      tap_token: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}

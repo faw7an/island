@@ -24,8 +24,10 @@ This installs Island and opens it. It has no Dock icon or window: **play a song 
 
 ```sh
 brew upgrade --cask island && open /Applications/Island.app   # update
-brew uninstall --cask island                                  # remove; add --zap to delete settings and saved covers too
+brew uninstall --cask island                                  # remove
 ```
+
+Add `--zap` when removing to delete its settings and saved covers too.
 
 > **Heads-up: installing this bypasses Gatekeeper.** Island is not notarized by Apple, because I don't have a paid Apple Developer account. The Homebrew cask removes the quarantine flag from `Island.app`, so macOS skips its safety check for this app. [What that means, and how to avoid it](#this-install-bypasses-gatekeeper).
 
@@ -33,12 +35,24 @@ brew uninstall --cask island                                  # remove; add --za
 
 It works with anything macOS lists as now playing, including browsers.
 
-| | |
-|---|---|
-| **Playing.** The cover sits on the left of the notch and bars move with the music on the right. | <img src="docs/images/closed.png" width="420" alt="The closed island beside the notch, with a small cover and moving bars"> |
-| **Song changes.** The title and artist show for a moment. | <img src="docs/images/banner.png" width="420" alt="The island widened to show the new song's title and artist"> |
-| **Hover.** The player opens with play/pause, skip and a progress bar. Click the cover to jump to the app that is playing. | <img src="docs/images/player.png" width="420" alt="The open player in the dark look, glowing with the cover's colour"> |
-| **Liquid Glass.** Prefer glass? Switch the background, and choose how clear it is. | <img src="docs/images/glass.png" width="420" alt="The player as a Liquid Glass card floating below the notch"> |
+<table>
+<tr>
+<td width="40%"><b>Playing.</b> The cover sits on the left of the notch and bars move with the music on the right.</td>
+<td width="60%"><img src="docs/images/closed.png" alt="The closed island beside the notch, with a small cover and moving bars"></td>
+</tr>
+<tr>
+<td width="40%"><b>Song changes.</b> The title and artist show for a moment.</td>
+<td width="60%"><img src="docs/images/banner.png" alt="The island widened to show the new song's title and artist"></td>
+</tr>
+<tr>
+<td width="40%"><b>Hover.</b> The player opens with play/pause, skip and a progress bar. Click the cover to jump to the app that is playing.</td>
+<td width="60%"><img src="docs/images/hover.png" alt="The open player in the dark look, glowing with the cover's colour"></td>
+</tr>
+<tr>
+<td width="40%"><b>Liquid Glass.</b> Prefer glass? Switch the background, and choose how clear it is.</td>
+<td width="60%"><img src="docs/images/glass.png" alt="The player as a Liquid Glass card floating below the notch"></td>
+</tr>
+</table>
 
 It stays out of the way: it never takes keyboard focus, tucks away a while after you pause, and hides while an app is in full screen, such as a movie.
 

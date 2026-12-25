@@ -14,6 +14,7 @@ Last updated: 2026-12-25. Read this first, then [`docs/PRD.md`](docs/PRD.md) and
 - The owner's own settings are Liquid Glass at almost full clarity, popped out. Do not reset them.
 - All 61 automated tests passed on the last run.
 - No code is half finished.
+- On 2026-12-25 the README got screenshots (`docs/images/`), KCDBar's README was redesigned the same way, and `faw7an/homebrew-tap` became a general tap page for Island, KCDBar and Vitals. Pushing KCDBar's `main` always publishes a release unless the commit says `[skip ci]`.
 
 | Document | Use |
 |---|---|

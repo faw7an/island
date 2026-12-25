@@ -12,7 +12,13 @@ Needs macOS 26 or later, Apple Silicon and a MacBook with a notch.
 brew install --cask faw7an/tap/island
 ```
 
-Then open **Island** from Applications. It has no Dock icon; right-click the island for Settings and Quit.
+Homebrew does not start it, so **open it after installing**:
+
+```sh
+open /Applications/Island.app
+```
+
+It has no Dock icon or window. Play a song and look at the notch. Right-click the island for Quit and Settings, where you can turn on **Open at login**.
 
 ```sh
 brew upgrade --cask island            # update

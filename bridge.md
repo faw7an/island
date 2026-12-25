@@ -89,7 +89,7 @@ Quitting: right-click the island > Quit Island. Say plainly what was checked on 
   git switch main && git merge --ff-only dev && git push origin main && git switch dev
   ```
 
-  Pushes that only change Markdown or `docs/` do not release. How releases work: `docs/ARCHITECTURE.md`.
+  Pushes that only change Markdown or `docs/` do not release; to release anyway: `gh workflow run release.yml -R faw7an/island --ref main`. How releases work: `docs/ARCHITECTURE.md`.
 - **Homebrew:** `brew install --cask faw7an/tap/island`. The cask is `Casks/island.rb` in `faw7an/homebrew-tap`. It bypasses Gatekeeper for `Island.app`, and the README, cask and release notes must keep saying so.
 - **Waiting for the owner:** the `HOMEBREW_TAP_GITHUB_TOKEN` secret is not set, so the cask does not update by itself (the job skips and still shows green). It needs a fine-grained token with Contents read/write on `faw7an/homebrew-tap` only: `gh secret set HOMEBREW_TAP_GITHUB_TOKEN -R faw7an/island`. Until then, update the tap by hand after a release with its `scripts/update_cask.py`.
 - **After a cask change,** test a real install: `gh workflow run install-check.yml -R faw7an/island`.

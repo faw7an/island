@@ -1,6 +1,7 @@
 name: Test, release and publish to Homebrew
 
-# `dev` pushes only build and test. Fast-forward `dev` into `main` to cut a release.
+# `dev` pushes only build and test. Fast-forward `dev` into `main` to cut a release,
+# or run this by hand on `main`.
 on:
   push:
     branches: [main, dev]
@@ -65,7 +66,7 @@ jobs:
 
   release:
     name: Publish GitHub release
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -98,7 +99,7 @@ jobs:
   # Skips itself, and still shows green, while HOMEBREW_TAP_GITHUB_TOKEN is not set.
   homebrew:
     name: Update the Homebrew cask
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: [build, release]
     permissions:
       actions: read

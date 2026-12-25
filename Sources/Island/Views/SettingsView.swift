@@ -61,7 +61,7 @@ struct SettingsView: View {
                     Text("After a pause").tag(IslandSettings.Opening.relaxed)
                 }
                 Toggle("Trackpad tap when it opens", isOn: $settings.tapsTrackpad)
-                Toggle("Open at login", isOn: Binding(get: { opensAtLogin }, set: setLogin))
+                Toggle("Open at login", isOn: Binding(get: { opensAtLogin }, set: { setLogin($0) }))
             }
 
             HStack {

@@ -1,0 +1,34 @@
+name: Check the Homebrew install
+
+# Run by hand after the cask changes. Installs Island the way a user would, on a clean Mac.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - name: Install from the tap
+        run: brew install --cask faw7an/tap/island
+      - name: Check the signature and that the quarantine flag is gone
+        run: |
+          app=/Applications/Island.app
+          codesign --verify --deep --strict "$app"
+          plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist"
+          if xattr -r "$app" | grep -F com.apple.quarantine; then
+            echo 'Island.app is still quarantined.' >&2
+            exit 1
+          fi
+      - name: Check that it starts and stays running
+        run: |
+          open /Applications/Island.app
+          sleep 5
+          pgrep -f '^/Applications/Island.app/Contents/MacOS/Island'
+      - name: Uninstall
+        run: |
+          brew uninstall --cask --zap island
+          test ! -e /Applications/Island.app

@@ -63,17 +63,24 @@ struct NowPlaying: Equatable, Sendable {
         return commands?.contains(command) ?? true
     }
 
+    /// About eleven days. Some live streams report a huge length instead of none.
+    private static let longest = 1_000_000.0
+
     /// Decodes one helper line. An empty object means nothing is playing.
-    static func decode(line: String) throws -> NowPlaying? {
-        let raw = try JSONDecoder().decode(Raw.self, from: Data(line.utf8))
-        let title = raw.title ?? "", artist = raw.artist ?? "", album = raw.album ?? ""
+    static func decode(line: String) throws -> NowPlaying? { try decode(line: Data(line.utf8)) }
+
+    static func decode(line: Data) throws -> NowPlaying? {
+        let raw = try JSONDecoder().decode(Raw.self, from: line)
+        // Web pages choose these. Tidying a title of 20,000 brackets took over a minute in a test.
+        let title = String((raw.title ?? "").prefix(300)), artist = String((raw.artist ?? "").prefix(300))
+        let album = String((raw.album ?? "").prefix(300))
         guard !title.isEmpty || !artist.isEmpty else { return nil }
         return NowPlaying(
             title: title,
             artist: artist,
             album: album,
             trackID: raw.trackID ?? [title, artist, album].joined(separator: "\u{1f}"),
-            duration: raw.duration.flatMap { $0.isFinite && $0 > 0 ? $0 : nil },
+            duration: raw.duration.flatMap { $0 > 0 && $0 < longest ? $0 : nil },
             elapsed: raw.elapsed ?? 0,
             timestamp: raw.timestamp.map(Date.init(timeIntervalSince1970:)) ?? .now,
             rate: raw.rate ?? 0,

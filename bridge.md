@@ -10,10 +10,10 @@ Last updated: 2026-12-25. Read this first, then [`docs/PRD.md`](docs/PRD.md) and
 ## 2. Where things stand
 
 - Music player, settings window, Liquid Glass and the pop-out option are built.
-- The owner uses the Homebrew copy, `/Applications/Island.app`. They uninstalled it on 2026-12-25 to test a fresh install; their old settings are in `~/Documents/island-settings-backup.plist`. The old one in `~/Applications` went to the Trash on 2026-12-25.
+- `/Applications/Island.app` is a local build of that review, installed on 2026-12-25 at the owner's request. The Homebrew copy is uninstalled. Their old settings are in `~/Documents/island-settings-backup.plist`. The old one in `~/Applications` went to the Trash on 2026-12-25.
 - The owner's own settings are Liquid Glass at almost full clarity, popped out. Do not reset them.
-- All 61 automated tests passed on the last run.
-- No code is half finished.
+- All 69 automated tests passed on the last run.
+- **Reviewed and sped up on 2026-12-25.** Freeze and crash from hostile titles and lengths, hardened signing, bars as plain layers, a lighter helper, smaller covers, Settings freed on closing, cache limits. Numbers and reasons are in `docs/ARCHITECTURE.md`.
 - On 2026-12-25 the README got screenshots (`docs/images/`), KCDBar's README was redesigned the same way, and `faw7an/homebrew-tap` became a general tap page for Island, KCDBar and Vitals. Pushing KCDBar's `main` always publishes a release unless the commit says `[skip ci]`.
 
 | Document | Use |
@@ -29,16 +29,18 @@ Last updated: 2026-12-25. Read this first, then [`docs/PRD.md`](docs/PRD.md) and
 - Whether Escape closes Settings. It passes an automated test but did nothing when sent by a screen-control tool.
 
 **Checked by the owner on 2026-12-25**
+- Closing and opening the lid while music plays: the bars keep working. A freeze was suspected from reading the code, but the owner could not reproduce it.
 - The island hides over a full-screen movie in Firefox. Other players and players with their own full screen are only covered by tests.
 
 **Never checked**
 - How Liquid Glass looks in the Homebrew build, which is made with an older Xcode than the installed copy.
-- Switching to headphones mid-song, sleep and wake, closing the lid, output devices with a microphone.
+- Switching to headphones mid-song, a long sleep, output devices with a microphone.
 - The song-change banner and hiding of paused songs, on screen with real music.
 - Open at login, since it changes the Mac's startup.
 - How the hover delay and trackpad tap feel.
 - Reduce Transparency and Reduce Motion, on screen.
-- CPU use since Liquid Glass was added. Before it: about 3% for the app and 1.5% for the helper while playing, close to 0 when paused.
+- From the 2026-12-25 review, on screen: dragging the progress bar while the song changes, closing the lid while hovering, moving the pointer at the top of a full-screen app, the bars during the opening and banner animations, and the lighter helper with a real song playing.
+- Whether the hardened runtime still gets sound in an ad-hoc signed release. It does with the owner's development certificate.
 - "Previous" was accepted by Firefox, but the song was not seen to change.
 
 **Suggested, not started**
@@ -46,12 +48,9 @@ Last updated: 2026-12-25. Read this first, then [`docs/PRD.md`](docs/PRD.md) and
 
 **Known small problems, not fixed**
 - The full-screen check does not count Split View, and may take a maximised window for full screen when the menu bar auto-hides.
-- Closing the lid while hovering may leave the island thinking the pointer is still there.
-- If the song changes while the progress bar is being dragged, the seek lands in the new song.
 - Reduce Motion does not cover every animation.
 - A muted browser tab makes the bars use the made-up rhythm.
-- An unusual line-break character (U+2028) in a title can break that update.
-- If the helper can never restart, the last song stays on screen.
+- The release workflow trusts `actions/*@v4` and the tap workflow at `@main`, which receives the tap token. Pinning them to commit hashes would be safer.
 
 **Limits from outside**
 - Firefox sent no cover and allowed no seeking on the pages tried.

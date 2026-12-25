@@ -30,7 +30,7 @@ function run() {
 }
 JS
     identity="$(security find-identity -v -p codesigning | awk '/Apple Development/ {print $2; exit}')"
-    codesign --force --sign "${identity:--}" "$app"
+    codesign --force --options runtime --sign "${identity:--}" "$app"
     quit "$installed"
     sleep 1
     open -g "$app"

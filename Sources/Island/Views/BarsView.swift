@@ -1,36 +1,5 @@
+import AppKit
 import SwiftUI
-
-/// Four bars, each 0...1. At zero they rest as dots.
-struct BarsView: View {
-    let levels: [Double]
-    let color: Color
-
-    var body: some View {
-        BarsShape(levels: levels).fill(color).frame(width: 17.5, height: 18)
-    }
-}
-
-/// One path for all bars, so each frame is a redraw and never a new layout.
-private struct BarsShape: Shape {
-    var animatableData: AnimatablePair<AnimatablePair<Double, Double>, AnimatablePair<Double, Double>>
-
-    init(levels: [Double]) {
-        let l = levels + Array(repeating: 0, count: max(0, 4 - levels.count))
-        animatableData = AnimatablePair(AnimatablePair(l[0], l[1]), AnimatablePair(l[2], l[3]))
-    }
-
-    func path(in rect: CGRect) -> Path {
-        let levels = [animatableData.first.first, animatableData.first.second,
-                      animatableData.second.first, animatableData.second.second]
-        var path = Path()
-        for (i, level) in levels.enumerated() {
-            let height = 2.5 + (rect.height - 2.5) * max(0, min(1, level))
-            path.addRoundedRect(in: CGRect(x: Double(i) * 5, y: rect.midY - height / 2, width: 2.5, height: height),
-                                cornerSize: CGSize(width: 1.25, height: 1.25))
-        }
-        return path
-    }
-}
 
 /// Bars that follow the real sound, or a made-up rhythm when there is none to follow.
 struct MusicBars: View {
@@ -39,20 +8,10 @@ struct MusicBars: View {
 
     var body: some View {
         let playing = model.music.current?.isPlaying ?? false
-        Group {
-            if !playing {
-                BarsView(levels: [0, 0, 0, 0], color: model.barColor)
-            } else if reduceMotion {
-                BarsView(levels: [0.45, 0.8, 0.6, 0.35], color: model.barColor)
-            } else if let levels = model.sound.levels {
-                BarsView(levels: levels, color: model.barColor)
-            } else {
-                TimelineView(.animation(minimumInterval: 1 / 24)) { context in
-                    BarsView(levels: Self.rhythm(at: context.date.timeIntervalSinceReferenceDate), color: model.barColor)
-                }
-            }
+        BarsView(motion: !playing ? .resting : reduceMotion ? .still : .moving, color: NSColor(model.barColor)) { [sound = model.sound] in
+            sound.levels ?? Self.rhythm(at: Date.now.timeIntervalSinceReferenceDate)
         }
-        .animation(.easeOut(duration: 0.35), value: playing)
+        .frame(width: 17.5, height: 18)
         .accessibilityHidden(true)
     }
 
@@ -62,5 +21,107 @@ struct MusicBars: View {
             let beat = pow(1 - (time * 1.87 + offset * 0.09).truncatingRemainder(dividingBy: 1), 2.2)
             return min(1, 0.12 + 0.5 * beat + 0.38 * abs(sin(time * (3.1 + offset * 0.9) + offset * 1.7)))
         }
+    }
+}
+
+/// Plain layers rather than SwiftUI: redrawing the bars through SwiftUI many times a second was
+/// nearly all of the app's work while music played.
+private struct BarsView: NSViewRepresentable {
+    let motion: BarsLayerView.Motion
+    let color: NSColor
+    let levels: () -> [Double]
+
+    func makeNSView(context: Context) -> BarsLayerView { BarsLayerView() }
+
+    func updateNSView(_ view: BarsLayerView, context: Context) {
+        view.levels = levels
+        view.color = color
+        view.motion = motion
+    }
+}
+
+/// Four bars, each 0...1. At zero they rest as dots.
+final class BarsLayerView: NSView {
+    enum Motion { case resting, still, moving }
+
+    var levels: () -> [Double] = { [] }
+    var color = NSColor.white { didSet { if color != oldValue { paint(over: 0.5) } } }
+    var motion = Motion.resting { didSet { if motion != oldValue { motionChanged() } } }
+
+    private let bars = (0..<4).map { _ in CALayer() }
+    private var shown = [0.0, 0, 0, 0]
+    private var timer: Timer?
+
+    init() {
+        super.init(frame: CGRect(x: 0, y: 0, width: 17.5, height: 18))
+        wantsLayer = true
+        for bar in bars {
+            bar.cornerRadius = 1.25
+            layer?.addSublayer(bar)
+        }
+        place(over: 0)
+        paint(over: 0)
+    }
+
+    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+    /// The timer runs only while the bars are in a window, so nothing ticks behind a closed island.
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        motionChanged()
+    }
+
+    override func layout() {
+        super.layout()
+        place(over: 0)
+    }
+
+    private func motionChanged() {
+        timer?.invalidate()
+        timer = nil
+        switch motion {
+        case .resting: show([0, 0, 0, 0], over: 0.35)
+        case .still: show([0.45, 0.8, 0.6, 0.35], over: 0.35)
+        case .moving:
+            guard window != nil else { return }
+            let timer = Timer(timeInterval: 1 / 24, repeats: true) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    self.show(self.levels(), over: 0)
+                }
+            }
+            timer.tolerance = 0.005
+            RunLoop.main.add(timer, forMode: .common)
+            self.timer = timer
+        }
+    }
+
+    private func show(_ levels: [Double], over duration: Double) {
+        // Changes too small to see are not worth a frame.
+        guard levels.count == 4, zip(levels, shown).contains(where: { abs($0 - $1) > 0.01 }) else { return }
+        shown = levels
+        place(over: duration)
+    }
+
+    private func place(over duration: Double) {
+        animate(over: duration) {
+            for (i, bar) in bars.enumerated() {
+                let height = 2.5 + (bounds.height - 2.5) * max(0, min(1, shown[i]))
+                bar.frame = CGRect(x: Double(i) * 5, y: bounds.midY - height / 2, width: 2.5, height: height)
+            }
+        }
+    }
+
+    private func paint(over duration: Double) {
+        animate(over: duration) { for bar in bars { bar.backgroundColor = color.cgColor } }
+    }
+
+    private func animate(over duration: Double, _ change: () -> Void) {
+        CATransaction.begin()
+        CATransaction.setDisableActions(duration == 0)
+        CATransaction.setAnimationDuration(duration)
+        CATransaction.setAnimationTimingFunction(CAMediaTimingFunction(name: .easeOut))
+        change()
+        CATransaction.commit()
     }
 }

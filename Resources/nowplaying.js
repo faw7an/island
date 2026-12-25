@@ -21,14 +21,23 @@ function attempt(read, fallback) {
 
 let heldPause = {}
 
-function snapshot(Request) {
+function infoOf(Request) {
   const item = Request.localNowPlayingItem
   if (item.isNil()) return null
   const info = item.nowPlayingInfo
-  if (info.isNil()) return null
+  return info.isNil() ? null : info
+}
+
+function snapshot(Request, info, playing) {
   const field = (name) => attempt(() => ObjC.unwrap(info.objectForKey(INFO + name)), null)
-  const text = (name) => (typeof field(name) === 'string' ? field(name) : '')
-  const number = (name) => (typeof field(name) === 'number' && isFinite(field(name)) ? field(name) : null)
+  const text = (name) => {
+    const value = field(name)
+    return typeof value === 'string' ? value : ''
+  }
+  const number = (name) => {
+    const value = field(name)
+    return typeof value === 'number' && isFinite(value) ? value : null
+  }
 
   const song = {
     title: text('Title'),
@@ -60,7 +69,7 @@ function snapshot(Request) {
   song.trackID = [song.bundleID, song.title, song.artist, song.album].join('\u001f')
   // Some players keep a non-zero rate while paused; the play state is the better witness.
   // Work out where the pause happened once, then hold it until the player reports something new.
-  if (attempt(() => Request.localIsPlaying, true) === false && song.rate !== 0) {
+  if (playing === false && song.rate !== 0) {
     const key = [song.trackID, song.elapsed, song.timestamp].join('\u001f')
     if (heldPause.key !== key) {
       const now = Date.now() / 1000
@@ -140,8 +149,33 @@ function stream(Request) {
   let lastText = null
   let lastTrack = null
   let lastArtwork = null
+  let song = null
+  let lastInfo = null
+  let lastPlaying = null
+  let changedAt = 0
+  let lookedAt = 0
   while (open) {
-    const song = attempt(() => snapshot(Request), null)
+    // Reading every detail is the costly part, so while nothing changes only ask whether anything did.
+    // Covers and allowed buttons can arrive by themselves: look closely for 5 s after a change, then every 3 s.
+    const now = Date.now()
+    const info = attempt(() => infoOf(Request), null)
+    const playing = attempt(() => Request.localIsPlaying, true)
+    const same = playing === lastPlaying
+      && (info && lastInfo ? attempt(() => info.isEqualToDictionary(lastInfo), false) : info === lastInfo)
+    if (!same) changedAt = now
+    lastInfo = info
+    lastPlaying = playing
+    if (!same || now - lookedAt > (now - changedAt < 5000 ? 0 : 3000)) {
+      lookedAt = now
+      song = info && attempt(() => snapshot(Request, info, playing), null)
+      report(song)
+    }
+    // Watch closely right after a button press; a command also ends the wait early.
+    const pause = Date.now() < eagerUntil ? 0.08 : song && song.rate > 0 ? 0.5 : 0.9
+    $.NSRunLoop.currentRunLoop.runModeBeforeDate($.NSDefaultRunLoopMode, $.NSDate.dateWithTimeIntervalSinceNow(pause))
+  }
+
+  function report(song) {
     const text = JSON.stringify(song || {})
     if (song) {
       // Players may update the title before the cover, so keep checking for a different one.
@@ -150,16 +184,13 @@ function stream(Request) {
       const fresh = artwork && (artwork !== lastArtwork || song.trackID !== lastTrack)
       lastTrack = song.trackID
       lastArtwork = artwork
-      if (fresh) song.artwork = ObjC.unwrap(data.base64EncodedStringWithOptions(0))
-      if (text !== lastText || fresh) print(JSON.stringify(song))
+      if (fresh) print(JSON.stringify({ ...song, artwork: ObjC.unwrap(data.base64EncodedStringWithOptions(0)) }))
+      else if (text !== lastText) print(text)
     } else {
       lastTrack = lastArtwork = null
       if (text !== lastText) print('{}')
     }
     lastText = text
-    // Watch closely right after a button press; a command also ends the wait early.
-    const pause = Date.now() < eagerUntil ? 0.08 : song && song.rate > 0 ? 0.5 : 0.9
-    $.NSRunLoop.currentRunLoop.runModeBeforeDate($.NSDefaultRunLoopMode, $.NSDate.dateWithTimeIntervalSinceNow(pause))
   }
 }
 

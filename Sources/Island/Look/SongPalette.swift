@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import ImageIO
 
 struct RGB: Equatable, Hashable, Sendable {
     var r, g, b: Double
@@ -16,6 +17,19 @@ struct RGB: Equatable, Hashable, Sendable {
             color = RGB(r: color.r + (1 - color.r) * 0.08, g: color.g + (1 - color.g) * 0.08, b: color.b + (1 - color.b) * 0.08)
         }
         return color
+    }
+}
+
+enum CoverPicture {
+    /// Decoded no larger than the island ever shows it, 72 pt on a Retina screen, with room for wide pictures.
+    static func small(from data: Data) -> CGImage? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary) else { return nil }
+        return CGImageSourceCreateThumbnailAtIndex(source, 0, [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceShouldCacheImmediately: true,
+            kCGImageSourceThumbnailMaxPixelSize: 360,
+        ] as CFDictionary)
     }
 }
 

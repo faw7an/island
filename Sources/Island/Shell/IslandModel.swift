@@ -125,17 +125,18 @@ final class IslandModel {
 
     /// Asks online only when the player sent no cover. The drawn one stays up until an answer comes.
     func lookUpCover() {
-        guard let song = music.current else { return }
-        if let lookup, lookup.track != song.trackID {
+        // Also when the song goes away for a moment, or its unfinished search would never be repeated.
+        if let lookup, lookup.track != music.current?.trackID {
             lookup.task.cancel()
             self.lookup = nil
         }
+        guard let song = music.current else { return }
         guard lookup == nil, song.artwork == nil, looksUpCovers(), let query = CoverQuery(song: song) else { return }
         let track = song.trackID
         lookup = (track, Task { [weak self, covers, lookupDelay] in
             guard let data = await covers.cover(for: query, after: lookupDelay), !Task.isCancelled, let self,
                   var song = self.music.current, song.trackID == track, song.artwork == nil,
-                  NSImage(data: data) != nil else { return }
+                  CoverPicture.small(from: data) != nil else { return }
             song.artwork = data
             withAnimation(.easeInOut(duration: 0.25)) { self.updateLook(song) }
         })
@@ -151,8 +152,9 @@ final class IslandModel {
 
     private func updateLook(_ song: NowPlaying) {
         recipe = CoverRecipe(title: song.title, artist: song.artist)
-        cover = song.artwork.flatMap(NSImage.init(data:))
-        if let image = cover?.cgImage(forProposedRect: nil, context: nil, hints: nil) {
+        let picture = song.artwork.flatMap(CoverPicture.small)
+        cover = picture.map { NSImage(cgImage: $0, size: .zero) }
+        if let image = picture {
             accent = SongPalette.accent(from: image)
         } else {
             accent = recipe.colors[1]
@@ -167,7 +169,8 @@ final class IslandModel {
                 presentation = next
             }
         }
-        if state.isPlaying, next != .hidden { sound.start() } else { sound.stop() }
+        // Reduce Motion keeps the bars still, so there is nothing to listen for.
+        if state.isPlaying, next != .hidden, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion { sound.start() } else { sound.stop() }
 
         timer?.cancel()
         guard let date = state.nextChange(after: .now) else { return }

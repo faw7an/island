@@ -50,12 +50,14 @@ actor CoverFinder {
     typealias Fetch = @Sendable (URL) async throws -> Data
 
     private let folder: URL
+    private let limit: Int
     private let fetch: Fetch
     private let warmUp: @Sendable () -> Void
 
-    init(folder: URL = .cachesDirectory.appending(path: "dev.faw7an.island/covers"),
+    init(folder: URL = .cachesDirectory.appending(path: "dev.faw7an.island/covers"), limit: Int = 400,
          fetch: @escaping Fetch = CoverFinder.download, warmUp: @escaping @Sendable () -> Void = {}) {
         self.folder = folder
+        self.limit = limit
         self.warmUp = warmUp
         self.fetch = fetch
     }
@@ -67,8 +69,10 @@ actor CoverFinder {
     /// songs does not look up every one on the way.
     func cover(for query: CoverQuery, after delay: Double = 0) async -> Data? {
         let file = folder.appending(path: String(CoverRecipe.hash(query.key), radix: 16))
-        // An empty file remembers that there was no match.
-        if let saved = try? Data(contentsOf: file) { return saved.isEmpty ? nil : saved }
+        // An empty file remembers that there was no match, for a week: Apple may add the song later.
+        if let saved = try? Data(contentsOf: file), !saved.isEmpty || age(of: file) < 7 * 86400 {
+            return saved.isEmpty ? nil : saved
+        }
         do {
             try await Task.sleep(for: .seconds(delay))
             warmUp()
@@ -76,10 +80,24 @@ actor CoverFinder {
             try Task.checkCancellation()
             try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             try? (found ?? Data()).write(to: file, options: .atomic)
+            tidy()
             return found
         } catch {
             return nil // offline or refused: try again next time the song plays
         }
+    }
+
+    private func age(of file: URL) -> TimeInterval {
+        let saved = try? file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
+        return saved.map { Date.now.timeIntervalSince($0) } ?? .infinity
+    }
+
+    /// Lets the oldest covers go, so the folder stays around 10 MB.
+    private func tidy() {
+        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
+        guard files.count > limit else { return }
+        let ages = files.map { (file: $0, age: age(of: $0)) }.sorted { $0.age < $1.age }
+        for old in ages.dropFirst(limit * 3 / 4) { try? FileManager.default.removeItem(at: old.file) }
     }
 
     private func search(_ query: CoverQuery) async throws -> Data? {
@@ -119,6 +137,7 @@ actor CoverFinder {
     private static func download(_ url: URL) async throws -> Data {
         let (data, response) = try await session.data(from: url)
         guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
+        guard data.count < 5_000_000 else { throw URLError(.dataLengthExceedsMaximum) }
         return data
     }
 }

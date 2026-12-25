@@ -74,6 +74,21 @@ struct CoverFinderTests {
         #expect(await flakyFinder.cover(for: query) != nil)
     }
 
+    @Test func missIsForgottenAfterAWeekAndOldCoversGo() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "island-covers-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        func saved() throws -> [URL] { try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil) }
+        let miss = Web(Self.hit("Other", "A"))
+        let finder = CoverFinder(folder: folder, limit: 4) { try miss.fetch($0) }
+        _ = await finder.cover(for: CoverQuery(title: "Song", artist: "A"))
+        let file = try #require(try saved().first)
+        try FileManager.default.setAttributes([.modificationDate: Date.now - 8 * 86400], ofItemAtPath: file.path)
+        _ = await finder.cover(for: CoverQuery(title: "Song", artist: "A"))
+        #expect(miss.searches == 2)
+        for i in 0..<4 { _ = await finder.cover(for: CoverQuery(title: "Song \(i)", artist: "A")) }
+        #expect(try saved().count == 3)
+    }
+
     @Test func picturesOnlyComeFromApple() async throws {
         let finder = finder(Web(Self.hit("Song", "A", host: "example.com")))
         #expect(await finder.cover(for: try #require(CoverQuery(song: try song("A - Song", "B")))) == nil)

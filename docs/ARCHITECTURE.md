@@ -26,7 +26,7 @@ IslandSettings (UserDefaults) -> IslandModel
 | `Music/CoverFinder.swift` | Online cover lookup and cache. **The only network code** |
 | `Sound/SystemAudioTap.swift` | Core Audio tap on all system sound |
 | `Sound/BandSplitter.swift` | Sound to four bar heights |
-| `Look/SongPalette.swift`, `Look/GeneratedCover.swift` | Song colour; drawn cover |
+| `Look/SongPalette.swift`, `Look/GeneratedCover.swift` | Song colour and shrinking covers to 360 px; drawn cover |
 | `Shell/IslandState.swift` | Pure rules for which state to show, and when it next changes |
 | `Shell/FullScreen.swift` | Pure rule for whether a full-screen app covers the notch screen. Checked on space and app changes, and every second while something plays |
 | `Shell/NotchGeometry.swift` | Pure sizes, positions and hover zone. `floats` = popped out |
@@ -50,14 +50,14 @@ The app icon is `Resources/AppIcon.png` (1024 px, standard Mac icon shape). `bun
 
 - **Out:** one JSON object per line, only on change. `{}` means nothing is playing. `artwork` is base64, sent only when it changes.
 - **In:** `send toggle`, `send next`, `send previous`, `seek <seconds>`, one per line. It exits when stdin closes.
-- **Polling:** 0.5 s playing, 0.9 s otherwise, 0.08 s for 3 s after a command.
+- **Polling:** 0.5 s playing, 0.9 s otherwise, 0.08 s for 3 s after a command. A poll only asks whether anything changed; the details are read on a change, for 5 s after it, and every 3 s.
 
 ## Saved data
 
 | What | Where |
 |---|---|
 | Settings | UserDefaults, domain `dev.faw7an.island`: `background`, `clarity`, `popsOutDark`, `popsOutGlass`, `showsGlow`, `colorsBars`, `announcesSongs`, `pausedLinger` (0 = never), `looksUpCovers`, `opening`, `tapsTrackpad` |
-| Covers | `~/Library/Caches/dev.faw7an.island/covers`. An empty file means "no match" |
+| Covers | `~/Library/Caches/dev.faw7an.island/covers`. An empty file means "no match", for a week. Above 400 files the oldest go |
 
 ## Decisions, and what went wrong before
 
@@ -76,6 +76,12 @@ The app icon is `Resources/AppIcon.png` (1024 px, standard Mac icon shape). `bun
 | No outward corner curves on joined glass | Glass bends light into dark specks there |
 | Clear glass always keeps some shade | Without it, white text vanishes over a white page |
 | Full screen is told by the Dock's window and a second menu bar strip, not by a missing menu bar | On a Mac with a notch, macOS lists a menu bar window in full screen too, so the first check never hid the island. Recorded window lists are in `FullScreenTests.swift` |
+| Bars are plain layers with a timer (`BarsLayerView`), not SwiftUI | Redrawing them through SwiftUI 24 times a second was about 95% of the app's work while playing |
+| `SystemAudioTap.levels` is not observed | Every reading would redraw the island |
+| Settings window is thrown away on closing | Its hidden preview kept redrawing and made the app about three times busier until it quit |
+| Signed with the hardened runtime | Without it another program could load code into the app (tried, it worked) and so perhaps use its audio permission (not tried). Sound still arrives with it |
+| Song texts cut at 300 characters, lengths over 11 days ignored | Tidying a title of 20,000 brackets took 87 s in a debug test, on the main thread; a huge length would crash the clock |
+| Helper output is cut only at `\n` | `bytes.lines` also cuts at U+2028, which titles may contain |
 | Settings window catches Escape in `sendEvent` | The form swallows it before `cancelOperation` |
 
 ## Testing
@@ -99,6 +105,20 @@ swift test                # all automated tests
 ## Cover speed
 
 Saved covers show at once. A new one waits 0.15 s (so skipping does not search every song), then searches while already connecting to the picture server, and downloads 300 px, about twice what the player shows on a Retina screen.
+
+## Resource use
+
+Measured 2026-12-25 on an M2 with `proc_pid_rusage`, old and new builds in turn. Millions of instructions per second; CPU percentages swing too much to compare.
+
+| While | Before | After |
+|---|---|---|
+| App, made-up rhythm | 32 | 7 |
+| App, real sound | 26 | 11 |
+| App, after Settings was opened once | 92 | 7 |
+| Helper, 500 KB cover, settled (fake player) | 71-77 | about 18 |
+| Helper, nothing playing | 23 | 6.5 |
+
+The Settings row and this are from one run each: a 3000 px cover took 29 MB before, 16 MB after. The bar timer raised wakeups with real sound from about 4 to 25 a second, but energy still fell from 2.7 to 1.0 mW. Launch to helper start: about 0.21 s, unchanged.
 
 ## Releases
 

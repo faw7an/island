@@ -3,6 +3,8 @@ import SwiftUI
 
 /// The one ordinary window. Closes with Command-W or Escape, since the app has no menu bar.
 final class SettingsWindow: NSWindow {
+    var onClose: () -> Void = {}
+
     init(model: IslandModel) {
         super.init(contentRect: .zero, styleMask: [.titled, .closable], backing: .buffered, defer: false)
         title = "Island Settings"
@@ -25,6 +27,12 @@ final class SettingsWindow: NSWindow {
         let pointer = NSEvent.mouseLocation
         guard let area = (NSScreen.screens.first { NSMouseInRect(pointer, $0.frame, false) } ?? NSScreen.main)?.visibleFrame else { return center() }
         setFrameOrigin(CGPoint(x: area.midX - frame.width / 2, y: area.midY - frame.height / 2))
+    }
+
+    override func close() {
+        super.close()
+        // Not now: the window is still in the middle of handling the click or key that closed it.
+        Task { if !isVisible { onClose() } }
     }
 
     // The form swallows Escape before `cancelOperation` would see it.

@@ -27,7 +27,8 @@ iconutil -c icns "$icons" -o "$app/Contents/Resources/AppIcon.icns"
 
 # A real identity keeps the audio permission across rebuilds; ad hoc signing asks again each time.
 identity="$(security find-identity -v -p codesigning | awk '/Apple Development/ {print $2; exit}')"
-codesign --force --sign "${identity:--}" "$app"
+# The hardened runtime stops other programs from loading code into the app and borrowing its audio permission.
+codesign --force --options runtime --sign "${identity:--}" "$app"
 codesign --verify --strict "$app"
 rm -rf "$output/Island.app"
 mv "$app" "$output/Island.app"

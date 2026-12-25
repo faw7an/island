@@ -8,7 +8,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let panel = IslandPanel()
     private let model: IslandModel
     private var monitors: [Any] = []
-    private lazy var settingsWindow = SettingsWindow(model: model)
+    private var settingsWindow: SettingsWindow?
+    /// Listing every window is slow, and the pointer moves a hundred times a second.
+    private var lastCheck = Date.distantPast
 
     override init() {
         let script = Bundle.main.url(forResource: "nowplaying", withExtension: "js")
@@ -58,7 +60,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                           leftArea: screen.auxiliaryTopLeftArea, rightArea: screen.auxiliaryTopRightArea)
         }.first
         model.setGeometry(geometry)
-        guard let geometry else { return panel.orderOut(nil) }
+        guard let geometry else {
+            // The lid closed or the screen went away, perhaps with the pointer still on the island.
+            panel.ignoresMouseEvents = true
+            model.setHovering(false)
+            return panel.orderOut(nil)
+        }
         let open = geometry.frame(for: .open), peek = geometry.frame(for: .peek)
         let width = max(open.width, peek.width) + Self.margin * 2, height = NotchGeometry.gap + NotchGeometry.cardHeight + geometry.notch.height + Self.margin
         panel.setFrame(CGRect(x: geometry.notch.midX - width / 2, y: geometry.screenFrame.maxY - height,
@@ -77,6 +84,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func checkFullScreen() {
+        lastCheck = .now
         guard let geometry = model.geometry, let primary = NSScreen.screens.first else { return }
         let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
         // Window lists measure from the top of the primary screen.
@@ -106,14 +114,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard let geometry = model.geometry else { return }
         var inside = geometry.hoverZone(for: model.presentation).contains(NSEvent.mouseLocation)
         // Never open over a movie, nor take its clicks.
-        if inside, panel.ignoresMouseEvents { checkFullScreen() }
+        if inside, panel.ignoresMouseEvents, Date.now.timeIntervalSince(lastCheck) > 0.2 { checkFullScreen() }
         if model.isFullScreen { inside = false }
         // Keep hold of a drag that strays outside, such as a long scrub.
         let dragging = !panel.ignoresMouseEvents && NSEvent.pressedMouseButtons & 1 != 0
         if !inside, dragging, !model.isFullScreen { return }
         // Opening while a window is being dragged past would be a surprise.
         if inside, panel.ignoresMouseEvents, NSEvent.pressedMouseButtons != 0 { return }
-        panel.ignoresMouseEvents = !inside
+        if panel.ignoresMouseEvents == inside { panel.ignoresMouseEvents = !inside }
         model.setHovering(inside)
     }
 
@@ -125,7 +133,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return menu
     }
 
-    @objc private func showSettings() { settingsWindow.show() }
+    @objc private func showSettings() {
+        if settingsWindow == nil {
+            let window = SettingsWindow(model: model)
+            // Kept, its live preview would go on using memory and following the song.
+            window.onClose = { [weak self] in self?.settingsWindow = nil }
+            settingsWindow = window
+        }
+        settingsWindow?.show()
+    }
 
     /// Opening the app again, from Finder or Spotlight, is another way in.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {

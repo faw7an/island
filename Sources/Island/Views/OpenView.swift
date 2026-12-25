@@ -58,6 +58,7 @@ struct OpenView: View {
             }
             if let duration = song.duration {
                 ProgressRow(song: song, duration: duration, isGlass: isGlass) { model.music.seek(to: $0) }
+                    .id(song.trackID) // a drag must not end up seeking in the next song
             } else {
                 Spacer(minLength: 0)
             }
@@ -143,7 +144,7 @@ private struct ProgressRow: View {
     }
 
     static func clock(_ seconds: Double) -> String {
-        let total = Int(max(0, seconds)), hours = total / 3600
+        let total = Int(max(0, min(seconds, 359_999))), hours = total / 3600
         let rest = String(format: hours > 0 ? "%02d:%02d" : "%d:%02d", total / 60 % 60, total % 60)
         return hours > 0 ? "\(hours):\(rest)" : rest
     }

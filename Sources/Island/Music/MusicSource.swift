@@ -1,9 +1,26 @@
 import Foundation
 import Observation
+import Synchronization
 
 /// Seconds to wait before starting the helper again after it exits.
 nonisolated func restartDelay(attempt: Int) -> Double {
     min(30, 0.5 * pow(2, Double(min(attempt, 10))))
+}
+
+/// Cuts the helper's output into lines. Only at real line ends: `bytes.lines` also cuts at the unusual
+/// ones a title may contain, and reads one byte at a time, which is slow for covers.
+struct LineSplitter: Sendable {
+    private var rest = Data()
+
+    mutating func add(_ data: Data) -> [Data] {
+        guard let end = data.lastIndex(of: 0x0A) else {
+            rest.append(data)
+            return []
+        }
+        let whole = rest + data[..<end]
+        rest = Data(data[data.index(after: end)...])
+        return whole.split(separator: 0x0A).map { Data($0) }
+    }
 }
 
 /// The only code that knows how music is read and controlled: it runs the helper script,
@@ -36,9 +53,11 @@ final class MusicSource {
             var attempt = 0
             while !Task.isCancelled {
                 let began = Date.now
-                await self?.runOnce()
+                let answered = await self?.runOnce() ?? false
                 if Task.isCancelled { return }
                 if Date.now.timeIntervalSince(began) > 10 { attempt = 0 }
+                // A helper that keeps failing knows nothing about the song any more.
+                if !answered, attempt >= 2 { self?.take(nil) }
                 try? await Task.sleep(for: .seconds(restartDelay(attempt: attempt)))
                 attempt += 1
             }
@@ -86,35 +105,63 @@ final class MusicSource {
     }
 
     func receive(line: String) {
-        do {
-            var song = try NowPlaying.decode(line: line)
-            if song?.artwork == nil, song?.trackID == current?.trackID {
-                song?.artwork = current?.artwork
-            }
-            guess?.cancel()
-            reported = song
-            current = song
-        } catch {
-            // One damaged line is not worth losing the song over.
+        // One damaged line is not worth losing the song over.
+        if let song = Report(line: Data(line.utf8)) { take(song.song) }
+    }
+
+    private struct Report: Sendable {
+        let song: NowPlaying?
+        init?(line: Data) {
+            do { song = try NowPlaying.decode(line: line) } catch { return nil }
         }
     }
 
-    private func runOnce() async {
+    private func take(_ report: NowPlaying?) {
+        var song = report
+        if song?.artwork == nil, song?.trackID == current?.trackID {
+            song?.artwork = current?.artwork
+        }
+        guess?.cancel()
+        reported = song
+        current = song
+    }
+
+    /// Reads and decodes away from the main thread, since a cover can be megabytes of text.
+    private static func reports(from output: FileHandle) -> AsyncStream<Report> {
+        AsyncStream { reports in
+            let splitter = Mutex(LineSplitter())
+            output.readabilityHandler = { handle in
+                let data = handle.availableData
+                guard !data.isEmpty else {
+                    handle.readabilityHandler = nil
+                    return reports.finish()
+                }
+                for line in splitter.withLock({ $0.add(data) }) {
+                    if let report = Report(line: line) { reports.yield(report) }
+                }
+            }
+        }
+    }
+
+    /// Whether the helper said anything before it ended.
+    private func runOnce() async -> Bool {
         let process = makeProcess(["stream"])
         let pipe = Pipe(), commands = Pipe()
         process.standardOutput = pipe
         // The helper also leaves when this closes, so it cannot outlive the app.
         process.standardInput = commands
-        do { try process.run() } catch { return }
+        do { try process.run() } catch { return false }
         self.process = process
         input = commands.fileHandleForWriting
-        do {
-            for try await line in pipe.fileHandleForReading.bytes.lines {
-                if Task.isCancelled { break }
-                receive(line: line)
-            }
-        } catch {}
+        var answered = false
+        for await report in Self.reports(from: pipe.fileHandleForReading) {
+            if Task.isCancelled { break }
+            answered = true
+            take(report.song)
+        }
+        pipe.fileHandleForReading.readabilityHandler = nil
         if process.isRunning { process.terminate() }
+        return answered
     }
 
     /// Uses the helper that is already running: starting a new one takes most of a second.

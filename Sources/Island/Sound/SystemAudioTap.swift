@@ -13,7 +13,8 @@ protocol SoundSession: Sendable {
 final class SystemAudioTap {
     typealias Connect = @Sendable (_ onLevels: @escaping @Sendable ([Double]?) -> Void) throws -> any SoundSession
 
-    private(set) var levels: [Double]?
+    /// The bars read this at their own pace. Not observed, or every reading would redraw the island.
+    @ObservationIgnored private(set) var levels: [Double]?
 
     @ObservationIgnored private let connect: Connect
     @ObservationIgnored private var session: (any SoundSession)?

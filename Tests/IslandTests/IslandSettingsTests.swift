@@ -102,15 +102,19 @@ import Testing
 
 @MainActor struct SettingsWindowTests {
     @Test(arguments: [(UInt16(53), "\u{1b}", NSEvent.ModifierFlags()), (UInt16(13), "w", NSEvent.ModifierFlags.command)])
-    func closesFromTheKeyboard(code: UInt16, text: String, flags: NSEvent.ModifierFlags) throws {
+    func closesFromTheKeyboard(code: UInt16, text: String, flags: NSEvent.ModifierFlags) async throws {
         let settings = IslandSettings(defaults: UserDefaults(suiteName: "island-tests-window")!)
         let model = IslandModel(music: MusicSource(command: []), sound: SystemAudioTap { _ in throw CancellationError() }, settings: settings)
         let window = SettingsWindow(model: model)
+        var closed = false
+        window.onClose = { closed = true }
         window.orderFrontRegardless()
         #expect(window.isVisible)
         let event = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0,
             windowNumber: window.windowNumber, context: nil, characters: text, charactersIgnoringModifiers: text, isARepeat: false, keyCode: code))
         if !window.performKeyEquivalent(with: event) { window.sendEvent(event) }
         #expect(!window.isVisible)
+        for _ in 0..<50 where !closed { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(closed)
     }
 }

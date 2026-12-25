@@ -10,7 +10,7 @@ Last updated: 2026-12-25. Read this first, then [`docs/PRD.md`](docs/PRD.md) and
 ## 2. Where things stand
 
 - Music player, settings window, Liquid Glass and the pop-out option are built.
-- The owner uses the Homebrew copy, `/Applications/Island.app` (0.1.5). The old one in `~/Applications` went to the Trash on 2026-12-25.
+- The owner uses the Homebrew copy, `/Applications/Island.app`. They uninstalled it on 2026-12-25 to test a fresh install; their old settings are in `~/Documents/island-settings-backup.plist`. The old one in `~/Applications` went to the Trash on 2026-12-25.
 - The owner's own settings are Liquid Glass at almost full clarity, popped out. Do not reset them.
 - All 53 automated tests passed on the last run.
 - No code is half finished.
@@ -83,7 +83,7 @@ Quitting: right-click the island > Quit Island. Say plainly what was checked on 
 ## 7. Git and remote state
 
 - **Remote:** `origin` = https://github.com/faw7an/island (public). `dev` tracks `origin/dev`, `main` tracks `origin/main`. Current branch: `dev`. Nothing is left uncommitted.
-- **Last release:** v0.1.5 from `8a6aa87` (ci: allow a release to be started by hand), in the tap as `brew-island-0.1.5`. A real install passed on a clean GitHub Mac. Only Markdown has changed since.
+- **Last release:** v0.1.7 (feat: add the app icon), in the tap as `brew-island-0.1.7`. A real install passed on a clean GitHub Mac. Only Markdown has changed since.
 - **Work on `dev`.** Pushing it only builds and tests. To release, once `dev` is green:
 
   ```sh

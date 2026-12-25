@@ -24,11 +24,18 @@ struct CoverRecipe: Equatable, Sendable {
         text.utf8.reduce(0xcbf29ce484222325) { ($0 ^ UInt64($1)) &* 0x100000001b3 }
     }
 
-    static let palettes: [[RGB]] = [
+    // Types are spelled out because older Swift versions give up on this as one expression.
+    private static let paletteCodes: [[Int]] = [
         [0x103f4c, 0xff7350, 0xffe0b0], [0x43203a, 0xf6bd1b, 0xe2502b], [0x1d2f70, 0x7fdcc4, 0xf4efdc],
         [0x23391f, 0xc4e05a, 0xf6ead0], [0x4a1420, 0xff8fa0, 0xffd9b8], [0x2b2b33, 0x7db8ff, 0xf2f2ee],
         [0x5b2a12, 0xffa94a, 0xfbe9c9], [0x123b36, 0xf2a3c7, 0xe9f5d8],
-    ].map { $0.map { RGB(r: Double($0 >> 16 & 255) / 255, g: Double($0 >> 8 & 255) / 255, b: Double($0 & 255) / 255) } }
+    ]
+    static let palettes: [[RGB]] = paletteCodes.map { $0.map(rgb) }
+
+    private static func rgb(_ code: Int) -> RGB {
+        let r = Double(code >> 16 & 255), g = Double(code >> 8 & 255), b = Double(code & 255)
+        return RGB(r: r / 255, g: g / 255, b: b / 255)
+    }
 }
 
 struct GeneratedCover: View {

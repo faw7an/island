@@ -23,6 +23,8 @@ final class IslandSettings {
     }
     var showsGlow = true { didSet { save(showsGlow, "showsGlow") } }
     var colorsBars = true { didSet { save(colorsBars, "colorsBars") } }
+    /// Off until asked for: it makes macOS ask to "record system audio", which is a lot to ask for four bars.
+    var followsSound = false { didSet { save(followsSound, "followsSound") } }
     var announcesSongs = true { didSet { save(announcesSongs, "announcesSongs") } }
     /// Seconds a paused song stays beside the notch. Zero means it stays.
     var pausedLinger = 30.0 { didSet { save(pausedLinger, "pausedLinger") } }
@@ -43,6 +45,7 @@ final class IslandSettings {
         popsOutGlass = defaults.object(forKey: "popsOutGlass") as? Bool ?? true
         showsGlow = defaults.object(forKey: "showsGlow") as? Bool ?? true
         colorsBars = defaults.object(forKey: "colorsBars") as? Bool ?? true
+        followsSound = defaults.object(forKey: "followsSound") as? Bool ?? false
         announcesSongs = defaults.object(forKey: "announcesSongs") as? Bool ?? true
         pausedLinger = max(0, defaults.object(forKey: "pausedLinger") as? Double ?? 30)
         looksUpCovers = defaults.object(forKey: "looksUpCovers") as? Bool ?? true
@@ -58,6 +61,7 @@ final class IslandSettings {
         popsOutGlass = true
         showsGlow = true
         colorsBars = true
+        followsSound = false
         announcesSongs = true
         pausedLinger = 30
         looksUpCovers = true

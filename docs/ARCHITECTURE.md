@@ -56,7 +56,7 @@ The app icon is `Resources/AppIcon.png` (1024 px, standard Mac icon shape). `bun
 
 | What | Where |
 |---|---|
-| Settings | UserDefaults, domain `dev.faw7an.island`: `background`, `clarity`, `popsOutDark`, `popsOutGlass`, `showsGlow`, `colorsBars`, `announcesSongs`, `pausedLinger` (0 = never), `looksUpCovers`, `opening`, `tapsTrackpad` |
+| Settings | UserDefaults, domain `dev.faw7an.island`: `background`, `clarity`, `popsOutDark`, `popsOutGlass`, `showsGlow`, `colorsBars`, `followsSound`, `announcesSongs`, `pausedLinger` (0 = never), `looksUpCovers`, `opening`, `tapsTrackpad` |
 | Covers | `~/Library/Caches/dev.faw7an.island/covers`. An empty file means "no match", for a week. Above 400 files the oldest go |
 
 ## Decisions, and what went wrong before
@@ -67,6 +67,7 @@ The app icon is `Resources/AppIcon.png` (1024 px, standard Mac icon shape). `bun
 | Our own helper, not `mediaremote-adapter` | Owner's choice. That project is a fallback only with their OK |
 | Commands go to the running helper | Starting `osascript` for each press took about 0.8 s. Now 0-18 ms |
 | `Number(data.length)` in the helper | JXA returns large integers as strings, so the plain comparison never saw stdin close |
+| The sound tap is made only when `followsSound` is on | Making it is what brings up the permission prompt |
 | Audio connects off the main thread | Waiting for the permission prompt froze the app |
 | Tap hears all system sound | Firefox plays through child processes. The cost: bars react to other sounds while music plays |
 | Silence for 2 s counts as "no real sound" | Without permission macOS delivers silence, not an error |

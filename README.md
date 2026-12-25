@@ -31,13 +31,27 @@ Add `--zap` when removing to delete its settings and saved covers too.
 
 > **Heads-up: installing this bypasses Gatekeeper.** Island is not notarized by Apple, because I don't have a paid Apple Developer account. The Homebrew cask removes the quarantine flag from `Island.app`, so macOS skips its safety check for this app. [What that means, and how to avoid it](#this-install-bypasses-gatekeeper).
 
+### The bars and your system audio
+
+The four small bars move to a made-up rhythm, and Island asks for no audio permission. If you want them to follow the real music, turn on **Settings > Music > Bars follow the real sound**. macOS then asks if Island may "record your system audio".
+
+| | Off (default), or Don't Allow | On and allowed |
+|---|---|---|
+| **Bars** | Made-up rhythm, not in time with the song | Follow the real bass and treble |
+| **Song, cover, controls and everything else** | Work | Work just the same |
+
+- **Why such a big permission for four bars?** macOS has no smaller one. Any app that reacts to the sound of other apps needs it.
+- **What Island does with it:** while a song is playing, it measures how loud the sound is, from bass to treble, and throws the sound away at once. It never saves or sends it. That covers all sound on the Mac at that moment, not only the music. The code is in [`SystemAudioTap.swift`](Sources/Island/Sound/SystemAudioTap.swift).
+- **Said no by mistake?** Allow it in System Settings > Privacy & Security > Screen & System Audio Recording, then reopen Island.
+- **It may ask again after an update** if this is on, because the app has no Apple Developer ID.
+
 ## What it does
 
 It works with anything macOS lists as now playing, including browsers.
 
 <table>
 <tr>
-<td width="40%"><b>Playing.</b> The cover sits on the left of the notch and bars move with the music on the right.</td>
+<td width="40%"><b>Playing.</b> The cover sits on the left of the notch and moving bars on the right.</td>
 <td width="60%"><img src="docs/images/closed.png" alt="The closed island beside the notch, with a small cover and moving bars"></td>
 </tr>
 <tr>
@@ -63,7 +77,7 @@ It stays out of the way: it never takes keyboard focus, tucks away a while after
 Click the gear in the player, right-click the island, or open the app again.
 
 - **Look:** dark or Liquid Glass, glow from the cover, coloured bars, and whether the player pops out below the notch
-- **Music:** song-change banner, how long a paused song stays, and finding missing covers online
+- **Music:** song-change banner, [bars that follow the real sound](#the-bars-and-your-system-audio), how long a paused song stays, and finding missing covers online
 - **Behaviour:** how quickly it opens, a trackpad tap, and opening at login
 
 <br clear="right">
@@ -106,7 +120,6 @@ More: [what it should do](docs/PRD.md), [how it works](docs/ARCHITECTURE.md), [c
 ## Good to know
 
 - **Quit Atoll first.** Both apps use the notch.
-- **Audio permission** lets the bars follow the real sound. Without it they move to a made-up rhythm. Sound is analysed in memory and never saved or sent. Change it in System Settings > Privacy & Security > Screen & System Audio Recording. macOS may ask again after an update, because the app has no Developer ID.
 - **Reading the current song is unofficial.** macOS only shares it with Apple's own programs, so `Resources/nowplaying.js` runs inside `osascript`. A macOS update could break it; everything that depends on it is in `MusicSource.swift` and that script.
 - **Some players offer less.** Websites may not send a cover or allow seeking. When a cover is missing, the song title and artist are sent to Apple's music search to find it; Settings can turn that off. If there is no close match, one is drawn instead. Found covers are kept in `~/Library/Caches/dev.faw7an.island`. Also, unavailable buttons are dimmed.
 - **Glass uses three private AppKit methods** (`IslandPanel.swift`) so it looks alive in a window without focus. If macOS drops them, the glass turns milky.

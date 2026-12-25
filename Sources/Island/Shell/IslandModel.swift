@@ -170,7 +170,8 @@ final class IslandModel {
             }
         }
         // Reduce Motion keeps the bars still, so there is nothing to listen for.
-        if state.isPlaying, next != .hidden, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion { sound.start() } else { sound.stop() }
+        let listens = settings.followsSound && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        if listens, state.isPlaying, next != .hidden { sound.start() } else { sound.stop() }
 
         timer?.cancel()
         guard let date = state.nextChange(after: .now) else { return }

@@ -60,7 +60,7 @@ The island should start right after installing (**Owner**). Homebrew forbids cas
 
 ### Bars
 
-They follow the real sound once macOS audio permission is given, and a made-up rhythm otherwise.
+They move to a made-up rhythm. A setting makes them follow the real sound, and only then does macOS ask for audio permission. It is off by default, so a new user is not met by a "record your system audio" prompt (**Owner**).
 
 ### Settings window
 
@@ -73,6 +73,7 @@ Opens in the centre of the screen (**Owner**) from the gear, from right-click > 
 | Clarity (Glass only) | Slider, Frosted to Clear (**Owner**) | Middle |
 | Glow from the cover (Dark only) | On or off | On |
 | Bars match the cover's colour | On or off | On |
+| Bars follow the real sound | On or off | Off (**Owner**) |
 | Show the name when the song changes | On or off | On |
 | Hide a paused song after | 10 s, 30 s, 2 min, Never | 30 s |
 | Find missing covers online | On or off | On |

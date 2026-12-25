@@ -5,14 +5,17 @@ Last updated: 2026-12-25. Read this first, then [`docs/PRD.md`](docs/PRD.md) and
 ## 1. Target agent and task
 
 - **For:** the next Claude Code, Codex or OpenCode session
-- **Task:** none assigned. The app works and is installed. Ask the owner what they want next; section 3 lists what is still open.
+- **Task:** none assigned. The app works and v0.1.11 is released. Ask the owner what they want next; section 3 lists what is still open.
 
 ## 2. Where things stand
 
 - Music player, settings window, Liquid Glass and the pop-out option are built.
-- `/Applications/Island.app` is a local build of that review, installed on 2026-12-25 at the owner's request. The Homebrew copy is uninstalled. Their old settings are in `~/Documents/island-settings-backup.plist`. The old one in `~/Applications` went to the Trash on 2026-12-25.
-- The owner's own settings are Liquid Glass at almost full clarity, popped out. Do not reset them.
-- All 69 automated tests passed on the last run.
+- Island was fully removed from the owner's Mac on 2026-12-25 (app, builds, settings, covers, audio permission), twice, so they could test a clean Homebrew install. They did not want their old settings kept.
+- Atoll was removed from the Mac on 2026-12-25 at the owner's request.
+- The owner's settings start from the defaults again. Do not reset whatever they choose next. They used to like Liquid Glass at almost full clarity, popped out.
+- All 72 automated tests passed on the last run.
+- `/Applications/Island.app` is a local build with the changes below, installed on 2026-12-25 over the Homebrew 0.1.11 copy so the owner can try them. Homebrew still lists 0.1.11.
+- **Added 2026-12-25:** the "Bars follow the real sound" switch (off by default, so no audio prompt on a new install), with the README, PRD, architecture notes and Settings screenshot updated to match. The owner approved the idea on 2026-12-25. Also: the made-up bars now move at random, one by one, instead of as a wave crossing them (**Owner**). v0.1.11 and older ask for audio as soon as music plays.
 - **Reviewed and sped up on 2026-12-25.** Freeze and crash from hostile titles and lengths, hardened signing, bars as plain layers, a lighter helper, smaller covers, Settings freed on closing, cache limits. Numbers and reasons are in `docs/ARCHITECTURE.md`.
 - On 2026-12-25 the README got screenshots (`docs/images/`), KCDBar's README was redesigned the same way, and `faw7an/homebrew-tap` became a general tap page for Island, KCDBar and Vitals. Pushing KCDBar's `main` always publishes a release unless the commit says `[skip ci]`.
 
@@ -25,6 +28,7 @@ Last updated: 2026-12-25. Read this first, then [`docs/PRD.md`](docs/PRD.md) and
 ## 3. Still open
 
 **Waiting for the owner**
+- Trying the new sound switch: the bars with it off, the prompt on turning it on, and the real bars after allowing.
 - Their opinion of the pop-out option, which was added last.
 - Whether Escape closes Settings. It passes an automated test but did nothing when sent by a screen-control tool.
 
@@ -61,7 +65,7 @@ None for now. For a new feature, write `docs/plans/<feature>.md` and update this
 
 ## 5. Constraints
 
-- **Ask first** before pausing or skipping the owner's music, quitting Atoll, adding a dependency, or taking over the screen.
+- **Ask first** before pausing or skipping the owner's music, adding a dependency, or taking over the screen.
 - **No GPL code** from Atoll or Boring Notch. `mediaremote-adapter` only with the owner's OK.
 - **Network:** only the cover lookup in `CoverFinder.swift`. No logged song titles, no saved audio.
 - The island must never take keyboard focus or block clicks outside its shape. The Settings window may take focus.
@@ -89,7 +93,7 @@ Quitting: right-click the island > Quit Island. Say plainly what was checked on 
 ## 7. Git and remote state
 
 - **Remote:** `origin` = https://github.com/faw7an/island (public). `dev` tracks `origin/dev`, `main` tracks `origin/main`. Current branch: `dev`. Nothing is left uncommitted.
-- **Last release:** v0.1.9 from `ae1ae41` (feat: hide in full screen, find covers faster), in the tap as `brew-island-0.1.9`. A real install passed on a clean GitHub Mac. Only Markdown and the install check have changed since. Put `[skip ci]` in the commit message when a push to `main` changes only `install-check.yml`, or it publishes a release.
+- **Last release:** v0.1.11 from `54f35fb` (fix: harden against bad titles, cut CPU use by more than half), also in the Homebrew cask. Put `[skip ci]` in the commit message when a push to `main` changes only `install-check.yml`, or it publishes a release.
 - **Work on `dev`.** Pushing it only builds and tests. To release, once `dev` is green:
 
   ```sh
@@ -98,7 +102,7 @@ Quitting: right-click the island > Quit Island. Say plainly what was checked on 
 
   Pushes that only change Markdown or `docs/` do not release; to release anyway: `gh workflow run release.yml -R faw7an/island --ref main`. How releases work: `docs/ARCHITECTURE.md`.
 - **Homebrew:** `brew install --cask faw7an/tap/island`. The cask is `Casks/island.rb` in `faw7an/homebrew-tap`. It bypasses Gatekeeper for `Island.app`, and the README, cask and release notes must keep saying so.
-- **Waiting for the owner:** the `HOMEBREW_TAP_GITHUB_TOKEN` secret is set, but it cannot write to the tap: release 0.1.9 failed at the upload with `403 Resource not accessible by personal access token`, and the cask was updated by hand. The token needs access to the `faw7an/homebrew-tap` repository with Contents read and write. Test it without a new release: `gh run rerun 51805149470 --failed -R faw7an/island` (works until about 2027-01-01, when that run's files expire). Until it passes, after each release (`V=0.1.x`), in a clone of the tap:
+- **Cask updates are automatic.** `HOMEBREW_TAP_GITHUB_TOKEN` failed on 0.1.9 but worked on 0.1.11. If it fails again (`403`), update the cask by hand (`V=0.1.x`), in a clone of the tap:
 
   ```sh
   gh release download v$V -R faw7an/island -D /tmp/island-$V

@@ -15,12 +15,21 @@ struct MusicBars: View {
         .accessibilityHidden(true)
     }
 
+    /// Each bar drifts between random heights at its own speed. Sharing one beat looked like a wave crossing them.
     static func rhythm(at time: Double) -> [Double] {
-        (0..<4).map { i in
-            let offset = Double(i)
-            let beat = pow(1 - (time * 1.87 + offset * 0.09).truncatingRemainder(dividingBy: 1), 2.2)
-            return min(1, 0.12 + 0.5 * beat + 0.38 * abs(sin(time * (3.1 + offset * 0.9) + offset * 1.7)))
+        [3.9, 4.7, 4.3, 5.1].enumerated().map { bar, speed in // changes a second
+            let moment = time * speed, step = moment.rounded(.down), part = moment - step
+            let from = height(bar, Int(step)), to = height(bar, Int(step) + 1)
+            return from + (to - from) * part * part * (3 - 2 * part)
         }
+    }
+
+    /// Looks random but depends only on its inputs (SplitMix64).
+    private static func height(_ bar: Int, _ step: Int) -> Double {
+        var x = UInt64(bitPattern: Int64(step &* 4 &+ bar)) &+ 0x9e3779b97f4a7c15
+        x = (x ^ (x >> 30)) &* 0xbf58476d1ce4e5b9
+        x = (x ^ (x >> 27)) &* 0x94d049bb133111eb
+        return 0.1 + 0.9 * Double((x ^ (x >> 31)) % 1000) / 999
     }
 }
 

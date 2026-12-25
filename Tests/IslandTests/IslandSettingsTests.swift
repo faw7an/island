@@ -1,4 +1,5 @@
 import AppKit
+import Synchronization
 import Testing
 @testable import Island
 
@@ -25,13 +26,14 @@ import Testing
         settings.pausedLinger = 0
         settings.opening = .relaxed
         settings.colorsBars = false
+        settings.followsSound = true
         let again = IslandSettings(defaults: defaults)
         #expect(again.background == .glass && again.clarity == 0.9 && again.pausedLinger == 0)
-        #expect(again.opening == .relaxed && !again.colorsBars)
+        #expect(again.opening == .relaxed && !again.colorsBars && again.followsSound)
         again.reset()
         let fresh = IslandSettings(defaults: defaults)
         #expect(fresh.background == .dark && fresh.clarity == 0.5 && fresh.pausedLinger == 30)
-        #expect(fresh.opening == .quick && fresh.colorsBars)
+        #expect(fresh.opening == .quick && fresh.colorsBars && !fresh.followsSound)
     }
 
     @Test func eachBackgroundRemembersWhetherItPopsOut() {
@@ -68,6 +70,27 @@ import Testing
         #expect(model.presentation == .notch)
         settings.clarity = 0.8
         #expect(model.presentation == .open)
+    }
+
+    @Test func soundIsOnlyHeardWhenAskedFor() async throws {
+        let connections = Mutex(0)
+        let count = { connections.withLock { $0 } }
+        let settings = IslandSettings(defaults: store())
+        let music = MusicSource(command: [])
+        let model = IslandModel(music: music, sound: SystemAudioTap { _ in connections.withLock { $0 += 1 }; throw CancellationError() }, settings: settings)
+        model.setGeometry(NotchGeometry(screenFrame: CGRect(x: 0, y: 0, width: 1470, height: 956), safeTop: 32,
+            leftArea: CGRect(x: 0, y: 924, width: 645, height: 32), rightArea: CGRect(x: 824, y: 924, width: 646, height: 32)))
+        music.receive(line: #"{"title":"one","rate":1}"#)
+        #expect(model.presentation == .closed)
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(count() == 0) // connecting is what makes macOS ask
+        settings.followsSound = true
+        // Reduce Motion keeps the bars still, so then there is nothing to listen for.
+        let expected = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? 0 : 1
+        for _ in 0..<50 where count() < expected { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(count() == expected)
+        settings.reset()
+        #expect(!settings.followsSound)
     }
 
     @Test func clearerGlassIsLighterButNeverBare() {

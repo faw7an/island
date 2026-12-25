@@ -48,6 +48,10 @@ struct SettingsView: View {
                     Text("2 minutes").tag(120.0)
                     Text("Never").tag(0.0)
                 }
+                Toggle(isOn: $settings.followsSound) {
+                    Text("Bars follow the real sound")
+                    Text("macOS will ask to record system audio. Nothing is saved or sent. Otherwise the bars move to a made-up rhythm.")
+                }
                 Toggle(isOn: $settings.looksUpCovers) {
                     Text("Find missing covers online")
                     Text("Sends the song title and artist to Apple.")

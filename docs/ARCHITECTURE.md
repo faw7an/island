@@ -108,4 +108,4 @@ push to main -> test and build -> GitHub release v0.1.<run> -> cask in faw7an/ho
 - **Never release a locally built app.** `bundle.sh` signs with an Apple Development certificate if it finds one, which would put the owner's identity in the app.
 - An ad-hoc signature changes with every build, so macOS may ask for audio permission again after an update.
 - The runner has an older Xcode than the owner's Mac, so glass may look different in release builds.
-- The cask update needs the `HOMEBREW_TAP_GITHUB_TOKEN` secret. Without it that job skips and still shows green.
+- The cask update needs the `HOMEBREW_TAP_GITHUB_TOKEN` secret. Without it that job skips and still shows green; with a token that cannot write to the tap, the job fails after the GitHub release is already out.

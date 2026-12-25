@@ -98,7 +98,7 @@ Quitting: right-click the island > Quit Island. Say plainly what was checked on 
 
   Pushes that only change Markdown or `docs/` do not release; to release anyway: `gh workflow run release.yml -R faw7an/island --ref main`. How releases work: `docs/ARCHITECTURE.md`.
 - **Homebrew:** `brew install --cask faw7an/tap/island`. The cask is `Casks/island.rb` in `faw7an/homebrew-tap`. It bypasses Gatekeeper for `Island.app`, and the README, cask and release notes must keep saying so.
-- **Waiting for the owner:** the `HOMEBREW_TAP_GITHUB_TOKEN` secret is not set, so the cask does not update by itself (the job skips and still shows green). It needs a fine-grained token with Contents read/write on `faw7an/homebrew-tap` only: `gh secret set HOMEBREW_TAP_GITHUB_TOKEN -R faw7an/island`. No repo has used that path successfully yet, so check the first release after setting it. Until then, after each release (`V=0.1.x`), in a clone of the tap:
+- **Waiting for the owner:** the `HOMEBREW_TAP_GITHUB_TOKEN` secret is set, but it cannot write to the tap: release 0.1.9 failed at the upload with `403 Resource not accessible by personal access token`, and the cask was updated by hand. The token needs access to the `faw7an/homebrew-tap` repository with Contents read and write. Test it without a new release: `gh run rerun 51805149470 --failed -R faw7an/island` (works until about 2027-01-01, when that run's files expire). Until it passes, after each release (`V=0.1.x`), in a clone of the tap:
 
   ```sh
   gh release download v$V -R faw7an/island -D /tmp/island-$V

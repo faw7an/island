@@ -92,6 +92,10 @@ swift test                # all automated tests
 - Wait for a result in tests, up to a limit. Fixed sleeps failed whenever the Mac was busy.
 - Run one Swift build at a time in this folder; two block each other.
 
+## README screenshots
+
+`docs/images/` was drawn on 2026-12-25 by a throwaway program, not kept, that put the real `IslandView` and `SettingsView` over a painted sunset, fed `MusicSource.receive(line:)` a made-up song, and captured only its own window. Redo them when the look changes, and never with the owner's real music or screen.
+
 ## Cover speed
 
 Saved covers show at once. A new one waits 0.15 s (so skipping does not search every song), then searches while already connecting to the picture server, and downloads 300 px, about twice what the player shows on a Retina screen.

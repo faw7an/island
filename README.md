@@ -1,10 +1,16 @@
+<div align="center">
+
 <img src="Resources/AppIcon.png" width="128" alt="Island app icon: a palm on a small beach at sunset, with music bars glowing in the water">
 
 # Island
 
-A personal Dynamic Island for the Mac's notch. For now it does one thing: music.
+**A Dynamic Island for your MacBook's notch.**
 
-> **Heads-up: installing this bypasses Gatekeeper.** Island is not notarized by Apple, because I don't have a paid Apple Developer account. The Homebrew cask removes the quarantine flag from `Island.app`, so macOS skips its safety check for this app. [What that means, and how to avoid it](#this-install-bypasses-gatekeeper).
+See what's playing, and control it, without leaving what you're doing.
+
+<img src="docs/images/player.png" width="720" alt="The open player under the notch, with the cover, song, controls and progress">
+
+</div>
 
 ## Install
 
@@ -14,21 +20,41 @@ Needs macOS 26 or later, Apple Silicon and a MacBook with a notch.
 brew install --cask faw7an/tap/island && open /Applications/Island.app
 ```
 
-The second part starts it, because Homebrew does not let a cask start an app by itself. It has no Dock icon or window. Play a song and look at the notch. Right-click the island for Quit and Settings, where you can turn on **Open at login**.
+This installs Island and opens it. It has no Dock icon or window: **play a song and look at the notch.** Right-click the island for Settings, where you can turn on **Open at login**, or to quit.
 
 ```sh
 brew upgrade --cask island && open /Applications/Island.app   # update
 brew uninstall --cask island                                  # remove; add --zap to delete settings and saved covers too
 ```
 
+> **Heads-up: installing this bypasses Gatekeeper.** Island is not notarized by Apple, because I don't have a paid Apple Developer account. The Homebrew cask removes the quarantine flag from `Island.app`, so macOS skips its safety check for this app. [What that means, and how to avoid it](#this-install-bypasses-gatekeeper).
+
 ## What it does
 
-- **Closed:** the song's cover on the left, moving bars on the right.
-- **Hover:** opens the player, with play/pause, skip and progress.
-- **Click the cover:** jumps to the app that is playing.
-- **Gear, or right-click > Settings:** dark or Liquid Glass background, how clear the glass is, whether it pops out below the notch, and music and hover options. Opening the app again also shows it.
-
 It works with anything macOS lists as now playing, including browsers.
+
+| | |
+|---|---|
+| **Playing.** The cover sits on the left of the notch and bars move with the music on the right. | <img src="docs/images/closed.png" width="420" alt="The closed island beside the notch, with a small cover and moving bars"> |
+| **Song changes.** The title and artist show for a moment. | <img src="docs/images/banner.png" width="420" alt="The island widened to show the new song's title and artist"> |
+| **Hover.** The player opens with play/pause, skip and a progress bar. Click the cover to jump to the app that is playing. | <img src="docs/images/player.png" width="420" alt="The open player in the dark look, glowing with the cover's colour"> |
+| **Liquid Glass.** Prefer glass? Switch the background, and choose how clear it is. | <img src="docs/images/glass.png" width="420" alt="The player as a Liquid Glass card floating below the notch"> |
+
+It stays out of the way: it never takes keyboard focus, tucks away a while after you pause, and hides while an app is in full screen, such as a movie.
+
+## Settings
+
+<img src="docs/images/settings.png" width="300" align="right" alt="The Settings window with a live preview and the look and music options">
+
+Click the gear in the player, right-click the island, or open the app again.
+
+- **Look:** dark or Liquid Glass, glow from the cover, coloured bars, and whether the player pops out below the notch
+- **Music:** song-change banner, how long a paused song stays, and finding missing covers online
+- **Behaviour:** how quickly it opens, a trackpad tap, and opening at login
+
+<br clear="right">
+
+*Screenshots show the real interface with a made-up song.*
 
 ## This install bypasses Gatekeeper
 

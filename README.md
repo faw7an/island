@@ -1,3 +1,5 @@
+<img src="Resources/AppIcon.png" width="128" alt="Island app icon: a palm on a small beach at sunset, with music bars glowing in the water">
+
 # Island
 
 A personal Dynamic Island for the Mac's notch. For now it does one thing: music.

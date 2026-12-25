@@ -53,6 +53,7 @@ jobs:
           codesign --verify --deep --strict "$app"
           codesign -dv "$app" 2>&1 | grep -F 'Signature=adhoc'
           test -f "$app/Contents/Resources/nowplaying.js"
+          test -f "$app/Contents/Resources/AppIcon.icns"
           plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist" | grep -Fx "$ISLAND_VERSION"
           lipo -archs "$app/Contents/MacOS/Island" | grep -Fx arm64
           ditto -c -k --sequesterRsrc --keepParent "$app" "$RUNNER_TEMP/Island-macos-arm64.zip"

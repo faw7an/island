@@ -17,6 +17,14 @@ install -m 644 Resources/Info.plist "$app/Contents/Info.plist"
 [ -z "${ISLAND_BUILD:-}" ] || plutil -replace CFBundleVersion -string "$ISLAND_BUILD" "$app/Contents/Info.plist"
 install -m 644 Resources/nowplaying.js "$app/Contents/Resources/nowplaying.js"
 
+icons="$stage/AppIcon.iconset"
+mkdir "$icons"
+for size in 16 32 128 256 512; do
+    sips -z $size $size Resources/AppIcon.png --out "$icons/icon_${size}x${size}.png" >/dev/null
+    sips -z $((size * 2)) $((size * 2)) Resources/AppIcon.png --out "$icons/icon_${size}x${size}@2x.png" >/dev/null
+done
+iconutil -c icns "$icons" -o "$app/Contents/Resources/AppIcon.icns"
+
 # A real identity keeps the audio permission across rebuilds; ad hoc signing asks again each time.
 identity="$(security find-identity -v -p codesigning | awk '/Apple Development/ {print $2; exit}')"
 codesign --force --sign "${identity:--}" "$app"

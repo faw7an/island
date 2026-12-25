@@ -82,7 +82,7 @@ Quitting: right-click the island > Quit Island. Say plainly what was checked on 
 
 ## 7. Git and remote state
 
-- **Remote:** `origin` = https://github.com/faw7an/island (public). `dev` tracks `origin/dev`, `main` tracks `origin/main`. Current branch: `dev`. One uncommitted change: `scripts/sample.sh` now looks for the installed app in `/Applications`. Pushing it to `main` publishes a release, so it waits for the next one.
+- **Remote:** `origin` = https://github.com/faw7an/island (public). `dev` tracks `origin/dev`, `main` tracks `origin/main`. Current branch: `dev`. Nothing is left uncommitted.
 - **Last release:** v0.1.5 from `8a6aa87` (ci: allow a release to be started by hand), in the tap as `brew-island-0.1.5`. A real install passed on a clean GitHub Mac. Only Markdown has changed since.
 - **Work on `dev`.** Pushing it only builds and tests. To release, once `dev` is green:
 

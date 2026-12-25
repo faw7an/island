@@ -41,6 +41,8 @@ IslandSettings (UserDefaults) -> IslandModel
 
 Paths are under `Sources/Island/` unless they start with `Resources/`.
 
+The app icon is `Resources/AppIcon.png` (1024 px, standard Mac icon shape). `bundle.sh` makes `AppIcon.icns` from it. The owner's original is `docs/logo/island logo.svg`, which has a checkerboard painted into it, so do not use that file directly.
+
 ## Helper protocol
 
 `osascript -l JavaScript nowplaying.js stream`

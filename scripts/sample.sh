@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 id="dev.faw7an.island"
-installed="$HOME/Applications/Island.app"
+installed="/Applications/Island.app"
 folder="$PWD/build/sample"
 app="$folder/Island.app"
 saved="$folder/settings.plist" # both copies share one set of settings

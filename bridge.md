@@ -28,6 +28,7 @@ Last updated: 2026-12-25. Read this first, then [`docs/PRD.md`](docs/PRD.md) and
 - Whether Escape closes Settings. It passes an automated test but did nothing when sent by a screen-control tool.
 
 **Never checked**
+- How Liquid Glass looks in the Homebrew build, which is made with an older Xcode than the installed copy.
 - Switching to headphones mid-song, sleep and wake, closing the lid, output devices with a microphone.
 - The song-change banner and hiding of paused songs, on screen with real music.
 - Open at login, since it changes the Mac's startup.
@@ -81,6 +82,16 @@ Quitting: right-click the island > Quit Island. Say plainly what was checked on 
 
 ## 7. Git and remote state
 
-- **Not a git repository.** No branch, remote or commits, so there is no history to go back to.
-- Do not run `git init`, commit or push unless the owner asks. When they do, no `Co-Authored-By` or "Generated with" lines.
-- `.gitignore` is ready. It leaves out `.build/`, `build/`, `.superpowers/` and `.claude/settings.local.json`.
+- **Remote:** `origin` = https://github.com/faw7an/island (public). `dev` tracks `origin/dev`, `main` tracks `origin/main`. Nothing is left uncommitted; see `git log --oneline -3` for the latest commit.
+- **Work on `dev`.** Pushing it only builds and tests. To release, once `dev` is green:
+
+  ```sh
+  git switch main && git merge --ff-only dev && git push origin main && git switch dev
+  ```
+
+  Pushes that only change Markdown or `docs/` do not release. How releases work: `docs/ARCHITECTURE.md`.
+- **Homebrew:** `brew install --cask faw7an/tap/island`. The cask is `Casks/island.rb` in `faw7an/homebrew-tap`. It bypasses Gatekeeper for `Island.app`, and the README, cask and release notes must keep saying so.
+- **Waiting for the owner:** the `HOMEBREW_TAP_GITHUB_TOKEN` secret is not set, so the cask does not update by itself (the job skips and still shows green). It needs a fine-grained token with Contents read/write on `faw7an/homebrew-tap` only: `gh secret set HOMEBREW_TAP_GITHUB_TOKEN -R faw7an/island`. Until then, update the tap by hand after a release with its `scripts/update_cask.py`.
+- **After a cask change,** test a real install: `gh workflow run install-check.yml -R faw7an/island`.
+- **The runner has Swift 6.3.3,** older than the owner's Mac. It crashed on a method passed straight to `Binding(set:)` and gave up on one long expression.
+- This repository commits with a GitHub noreply address. Commit or push only when the owner asks. No `Co-Authored-By` or "Generated with" lines.

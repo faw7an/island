@@ -82,7 +82,8 @@ Quitting: right-click the island > Quit Island. Say plainly what was checked on 
 
 ## 7. Git and remote state
 
-- **Remote:** `origin` = https://github.com/faw7an/island (public). `dev` tracks `origin/dev`, `main` tracks `origin/main`. Nothing is left uncommitted; see `git log --oneline -3` for the latest commit.
+- **Remote:** `origin` = https://github.com/faw7an/island (public). `dev` tracks `origin/dev`, `main` tracks `origin/main`. Current branch: `dev`. Nothing is left uncommitted.
+- **Last release:** v0.1.5 from `8a6aa87` (ci: allow a release to be started by hand), in the tap as `brew-island-0.1.5`. A real install passed on a clean GitHub Mac. Only this file has changed since.
 - **Work on `dev`.** Pushing it only builds and tests. To release, once `dev` is green:
 
   ```sh
@@ -91,7 +92,15 @@ Quitting: right-click the island > Quit Island. Say plainly what was checked on 
 
   Pushes that only change Markdown or `docs/` do not release; to release anyway: `gh workflow run release.yml -R faw7an/island --ref main`. How releases work: `docs/ARCHITECTURE.md`.
 - **Homebrew:** `brew install --cask faw7an/tap/island`. The cask is `Casks/island.rb` in `faw7an/homebrew-tap`. It bypasses Gatekeeper for `Island.app`, and the README, cask and release notes must keep saying so.
-- **Waiting for the owner:** the `HOMEBREW_TAP_GITHUB_TOKEN` secret is not set, so the cask does not update by itself (the job skips and still shows green). It needs a fine-grained token with Contents read/write on `faw7an/homebrew-tap` only: `gh secret set HOMEBREW_TAP_GITHUB_TOKEN -R faw7an/island`. Until then, update the tap by hand after a release with its `scripts/update_cask.py`.
+- **Waiting for the owner:** the `HOMEBREW_TAP_GITHUB_TOKEN` secret is not set, so the cask does not update by itself (the job skips and still shows green). It needs a fine-grained token with Contents read/write on `faw7an/homebrew-tap` only: `gh secret set HOMEBREW_TAP_GITHUB_TOKEN -R faw7an/island`. No repo has used that path successfully yet, so check the first release after setting it. Until then, after each release (`V=0.1.x`), in a clone of the tap:
+
+  ```sh
+  gh release download v$V -R faw7an/island -D /tmp/island-$V
+  python3 scripts/update_cask.py --root . --artifacts-dir /tmp/island-$V --tap-repository faw7an/homebrew-tap \
+    --cask island --version $V --release-tag brew-island-$V --asset-map '{"on_arm":"Island-macos-arm64.zip"}'
+  gh release create brew-island-$V /tmp/island-$V/Island-macos-arm64.zip -R faw7an/homebrew-tap --title "island $V" --notes "Not notarized; the cask bypasses Gatekeeper."
+  git add Casks/island.rb README.md && git commit -m "chore(cask): update island to $V" && git push origin main
+  ```
 - **After a cask change,** test a real install: `gh workflow run install-check.yml -R faw7an/island`.
 - **The runner has Swift 6.3.3,** older than the owner's Mac. It crashed on a method passed straight to `Binding(set:)` and gave up on one long expression.
 - This repository commits with a GitHub noreply address. Commit or push only when the owner asks. No `Co-Authored-By` or "Generated with" lines.

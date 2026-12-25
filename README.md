@@ -11,16 +11,14 @@ A personal Dynamic Island for the Mac's notch. For now it does one thing: music.
 Needs macOS 26 or later, Apple Silicon and a MacBook with a notch.
 
 ```sh
-brew install --cask faw7an/tap/island
+brew install --cask faw7an/tap/island && open /Applications/Island.app
 ```
 
-It starts by itself after installing and upgrading. If you do not see it, run `open /Applications/Island.app`.
-
-It has no Dock icon or window. Play a song and look at the notch. Right-click the island for Quit and Settings, where you can turn on **Open at login**.
+The second part starts it, because Homebrew does not let a cask start an app by itself. It has no Dock icon or window. Play a song and look at the notch. Right-click the island for Quit and Settings, where you can turn on **Open at login**.
 
 ```sh
-brew upgrade --cask island            # update
-brew uninstall --cask island          # remove; add --zap to delete settings and saved covers too
+brew upgrade --cask island && open /Applications/Island.app   # update
+brew uninstall --cask island                                  # remove; add --zap to delete settings and saved covers too
 ```
 
 ## What it does

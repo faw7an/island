@@ -104,7 +104,7 @@ push to main -> test and build -> GitHub release v0.1.<run> -> cask in faw7an/ho
 ```
 
 - `VERSION` holds major.minor; the workflow run number is the last part. `bundle.sh` writes both into the app through `ISLAND_VERSION` and `ISLAND_BUILD`.
-- **Not notarized.** There is no paid Apple Developer account, so releases are ad-hoc signed and the cask's postflight step removes `com.apple.quarantine` from `Island.app`. This bypasses Gatekeeper on purpose. It then opens the app; that step may fail without failing the install.
+- **Not notarized.** There is no paid Apple Developer account, so releases are ad-hoc signed and the cask's postflight step removes `com.apple.quarantine` from `Island.app`. This bypasses Gatekeeper on purpose. **The cask cannot start the app:** Homebrew runs postflight steps in a sandbox that denies opening apps (`deny lsopen`). Tried in 0.1.9 and removed; do not work around it.
 - **Never release a locally built app.** `bundle.sh` signs with an Apple Development certificate if it finds one, which would put the owner's identity in the app.
 - An ad-hoc signature changes with every build, so macOS may ask for audio permission again after an update.
 - The runner has an older Xcode than the owner's Mac, so glass may look different in release builds.

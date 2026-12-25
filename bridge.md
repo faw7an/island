@@ -89,7 +89,7 @@ Quitting: right-click the island > Quit Island. Say plainly what was checked on 
 ## 7. Git and remote state
 
 - **Remote:** `origin` = https://github.com/faw7an/island (public). `dev` tracks `origin/dev`, `main` tracks `origin/main`. Current branch: `dev`. Nothing is left uncommitted.
-- **Last release:** v0.1.7 (feat: add the app icon), in the tap as `brew-island-0.1.7`. A real install passed on a clean GitHub Mac. Only Markdown has changed since.
+- **Last release:** v0.1.9 from `ae1ae41` (feat: hide in full screen, find covers faster), in the tap as `brew-island-0.1.9`. A real install passed on a clean GitHub Mac. Only Markdown and the install check have changed since. Put `[skip ci]` in the commit message when a push to `main` changes only `install-check.yml`, or it publishes a release.
 - **Work on `dev`.** Pushing it only builds and tests. To release, once `dev` is green:
 
   ```sh

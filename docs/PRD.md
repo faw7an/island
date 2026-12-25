@@ -56,7 +56,7 @@ The owner wants covers to arrive without being noticed: saved ones at once, new 
 
 ### Installing
 
-Homebrew starts the island by itself after installing and upgrading (**Owner**).
+The island should start right after installing (**Owner**). Homebrew forbids casks to open apps, so the documented install command does it: `brew install ... && open ...`.
 
 ### Bars
 
